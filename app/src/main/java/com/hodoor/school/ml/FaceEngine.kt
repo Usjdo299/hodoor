@@ -229,6 +229,72 @@ class FaceEngine(context: Context) {
         return s
     }
 
+    // ---------- enrollment quality ----------
+
+    data class Quality(val ok: Boolean, val reason: String?)
+
+    /** Gate for enrollment captures: size, centering, brightness, sharpness. */
+    fun enrollQuality(src: Bitmap, face: Face): Quality {
+        if (face.score < 0.75f) return Quality(false, null)
+        val w = face.box.width()
+        if (w < src.width * 0.24f) return Quality(false, "اقترب أكثر من الكاميرا")
+        if (w > src.width * 0.95f) return Quality(false, "ابتعد قليلاً عن الكاميرا")
+        val cx = face.box.centerX() / src.width
+        val cy = face.box.centerY() / src.height
+        if (cx < 0.28f || cx > 0.72f || cy < 0.28f || cy > 0.72f)
+            return Quality(false, "ضع وجهك في منتصف الإطار")
+        val left = face.box.left.toInt().coerceIn(0, src.width - 2)
+        val top = face.box.top.toInt().coerceIn(0, src.height - 2)
+        val cw = face.box.width().toInt().coerceAtMost(src.width - left)
+        val ch = face.box.height().toInt().coerceAtMost(src.height - top)
+        if (cw < 16 || ch < 16) return Quality(false, null)
+        val crop = Bitmap.createBitmap(src, left, top, cw, ch)
+        val small = Bitmap.createScaledBitmap(crop, 64, 64, false)
+        if (small != crop) crop.recycle()
+        val px = IntArray(64 * 64)
+        small.getPixels(px, 0, 64, 0, 0, 64, 64)
+        small.recycle()
+        val lum = DoubleArray(64 * 64)
+        var sum = 0.0
+        for (i in px.indices) {
+            val pxv = px[i]
+            lum[i] = 0.299 * ((pxv shr 16) and 0xFF) + 0.587 * ((pxv shr 8) and 0xFF) + 0.114 * (pxv and 0xFF)
+            sum += lum[i]
+        }
+        val mean = sum / px.size
+        if (mean < 55) return Quality(false, "الإضاءة ضعيفة، انتقل إلى مكان أوضح")
+        if (mean > 218) return Quality(false, "الإضاءة قوية جداً على الوجه")
+        var s1 = 0.0; var s2 = 0.0
+        for (y in 1 until 63) for (x in 1 until 63) {
+            val i = y * 64 + x
+            val lap = -4 * lum[i] + lum[i - 1] + lum[i + 1] + lum[i - 64] + lum[i + 64]
+            s1 += lap; s2 += lap * lap
+        }
+        val n = 62.0 * 62.0
+        val varLap = s2 / n - (s1 / n) * (s1 / n)
+        if (varLap < 40) return Quality(false, "الصورة غير واضحة، ثبّت الهاتف ووجهك")
+        return Quality(true, null)
+    }
+
+    /** Match requiring the best score to clear the threshold AND beat the runner-up by margin. */
+    fun matchWithMargin(emb: FloatArray, enrolled: List<Pair<Long, FloatArray>>, threshold: Float, margin: Float): Match? {
+        var best: Match? = null
+        var second = -1f
+        for ((id, e) in enrolled) {
+            val sc = cosine(emb, e)
+            if (best == null || sc > best!!.similarity) {
+                second = best?.similarity ?: -1f
+                best = Match(id, sc)
+            } else if (sc > second) {
+                second = sc
+            }
+        }
+        val b = best ?: return null
+        if (b.similarity < threshold) return null
+        if (second > 0f && b.similarity - second < margin) return null
+        return b
+    }
+
     fun match(emb: FloatArray, enrolled: List<Pair<Long, FloatArray>>, threshold: Float): Match? {
         var best: Match? = null
         for ((id, e) in enrolled) {

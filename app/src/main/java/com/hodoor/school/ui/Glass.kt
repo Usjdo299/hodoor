@@ -24,28 +24,32 @@ import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
 
 fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean): Modifier {
-    val tint = if (dark) Color.White.copy(alpha = 0.10f) else Color.White.copy(alpha = 0.55f)
+    // iPhone-style liquid glass: real backdrop blur (haze), milky tint, fine grain,
+    // and a light-at-top edge highlight that reads as refraction.
+    val tint = if (dark) Color.White.copy(alpha = 0.13f) else Color.White.copy(alpha = 0.60f)
     val base = if (haze != null)
         this.clip(shape).hazeChild(
             haze,
             HazeStyle(
-                backgroundColor = Color.Transparent,
+                backgroundColor = if (dark) Color(0xFF0A1020).copy(alpha = 0.30f) else Color.White.copy(alpha = 0.20f),
                 tints = listOf(HazeTint(tint)),
-                blurRadius = 24.dp,
-                noiseFactor = 0f
+                blurRadius = 26.dp,
+                noiseFactor = 0.12f
             )
         )
     else this.clip(shape).background(tint)
-    return base.border(
-        width = 1.dp,
-        brush = Brush.linearGradient(
-            listOf(
-                Color.White.copy(alpha = if (dark) 0.22f else 0.6f),
-                Color.White.copy(alpha = if (dark) 0.06f else 0.25f)
-            )
-        ),
-        shape = shape
-    )
+    return base
+        .border(
+            width = 1.dp,
+            brush = Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (dark) 0.38f else 0.85f),
+                    Color.White.copy(alpha = if (dark) 0.12f else 0.35f),
+                    Color.White.copy(alpha = if (dark) 0.05f else 0.20f)
+                )
+            ),
+            shape = shape
+        )
 }
 
 @Composable

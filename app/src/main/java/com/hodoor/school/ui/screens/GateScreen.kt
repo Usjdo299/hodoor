@@ -99,7 +99,7 @@ fun GateScreen(
                         val emb = engine.embed(crop)
                         crop.recycle()
                         val dao = app.db.dao()
-                        val m = engine.match(emb, enrolled, settings?.threshold ?: 0.72f)
+                        val m = engine.matchWithMargin(emb, enrolled, settings?.threshold ?: 0.75f, 0.05f)
                         if (m != null) {
                             unknownStrikes = 0
                             val person = dao.personById(m.personId)
@@ -167,8 +167,12 @@ fun GateScreen(
             }
         }
 
-        // scan frame
-        Box(modifier = Modifier.align(Alignment.Center).size(240.dp)) {
+        // scan frame + guidance, centered as one block
+        Column(
+            modifier = Modifier.align(Alignment.Center).padding(bottom = 70.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+        Box(modifier = Modifier.size(250.dp)) {
             val c = when {
                 result is GateResult.Known -> AppColors.Success
                 result is GateResult.Unknown -> AppColors.Danger
@@ -176,7 +180,7 @@ fun GateScreen(
                 else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
             }
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
-                val l = 46f; val t = 6f
+                val l = 48f; val t = 9f
                 drawLine(c, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(l, 0f), t)
                 drawLine(c, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, l), t)
                 drawLine(c, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width - l, 0f), t)
@@ -188,12 +192,19 @@ fun GateScreen(
             }
         }
 
-        Text(
-            if (facePresent) "ثبّت وجهك أمام الكاميرا" else "ضع وجهك داخل الإطار",
-            style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.85f),
-            modifier = Modifier.align(Alignment.Center).offset(y = 150.dp)
-        )
+        Spacer(Modifier.height(20.dp))
+        Box(
+            Modifier
+                .glass(haze, RoundedCornerShape(50), dark)
+                .padding(horizontal = 20.dp, vertical = 10.dp)
+        ) {
+            Text(
+                if (facePresent) "ثبّت وجهك أمام الكاميرا" else "ضع وجهك داخل الإطار",
+                style = MaterialTheme.typography.bodyMedium,
+                color = Color.White.copy(alpha = 0.92f)
+            )
+        }
+        }
 
         // result card
         result?.let { r ->
@@ -201,8 +212,7 @@ fun GateScreen(
                 haze, dark,
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(18.dp)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 128.dp)
                     .fillMaxWidth()
             ) {
                 when (r) {

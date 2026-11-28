@@ -15,7 +15,7 @@ data class SchoolSettings(
     val startHour: Int = 8,
     val startMinute: Int = 0,
     val graceMinutes: Int = 10,
-    val threshold: Float = 0.72f,
+    val threshold: Float = 0.75f,
     // workdays: java.time.DayOfWeek values 1=Mon..7=Sun; default Iraqi school week Sun..Thu
     val workdays: Set<Int> = setOf(7, 1, 2, 3, 4)
 )
@@ -40,7 +40,7 @@ class SettingsRepo(private val context: Context) {
             startHour = p[K.SH] ?: 8,
             startMinute = p[K.SM] ?: 0,
             graceMinutes = p[K.GRACE] ?: 10,
-            threshold = p[K.THRESH] ?: 0.72f,
+            threshold = p[K.THRESH] ?: 0.75f,
             workdays = p[K.WORKDAYS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(7, 1, 2, 3, 4)
         )
     }
@@ -54,7 +54,7 @@ class SettingsRepo(private val context: Context) {
                 startHour = p[K.SH] ?: 8,
                 startMinute = p[K.SM] ?: 0,
                 graceMinutes = p[K.GRACE] ?: 10,
-                threshold = p[K.THRESH] ?: 0.72f,
+                threshold = p[K.THRESH] ?: 0.75f,
                 workdays = p[K.WORKDAYS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(7, 1, 2, 3, 4)
             )
             val n = transform(cur)
