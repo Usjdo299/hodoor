@@ -90,6 +90,7 @@ fun GateScreen(
                         val crop = engine.alignAndCrop(bmp, face)
                         bmp.recycle()
                         if (crop == null || enrolled.isEmpty()) {
+                            bmp.recycle()
                             busy = false; return@launch
                         }
                         val emb = engine.embed(crop)
