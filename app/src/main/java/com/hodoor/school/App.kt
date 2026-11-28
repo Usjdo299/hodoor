@@ -22,7 +22,10 @@ class App : Application() {
         val previous = Thread.getDefaultUncaughtExceptionHandler()
         Thread.setDefaultUncaughtExceptionHandler { thread, error ->
             try {
-                if (isCrashProcess()) return@Thread.setDefaultUncaughtExceptionHandler
+                if (isCrashProcess()) {
+                    android.os.Process.killProcess(android.os.Process.myPid())
+                    exitProcess(10)
+                }
                 val sw = StringWriter()
                 error.printStackTrace(PrintWriter(sw))
                 val trace = sw.toString()
