@@ -58,8 +58,13 @@ fun HodoorApp() {
     val dark = settings?.darkMode ?: true
 
     var engine by remember { mutableStateOf<FaceEngine?>(null) }
+    var engineError by remember { mutableStateOf<String?>(null) }
     LaunchedEffect(Unit) {
-        engine = withContext(Dispatchers.Default) { FaceEngine(context.applicationContext) }
+        try {
+            engine = withContext(Dispatchers.Default) { FaceEngine(context.applicationContext) }
+        } catch (t: Throwable) {
+            engineError = (t.javaClass.simpleName ?: "Error") + ": " + (t.message ?: "")
+        }
     }
 
     var hasCamera by remember {
@@ -74,7 +79,24 @@ fun HodoorApp() {
         CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
             val s = settings
             val e = engine
-            if (s == null || e == null) {
+            val err = engineError
+            if (err != null) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            if (dark) listOf(AppColors.DarkBg2, AppColors.DarkBg1)
+                            else listOf(AppColors.LightBg1, AppColors.LightBg2)
+                        )
+                    ),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
+                        Text("تعذر تشغيل محرك التعرف على الوجه", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium)
+                        Spacer(Modifier.height(8.dp))
+                        Text(err, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyMedium)
+                    }
+                }
+            } else if (s == null || e == null) {
                 Box(
                     Modifier.fillMaxSize().background(
                         Brush.verticalGradient(

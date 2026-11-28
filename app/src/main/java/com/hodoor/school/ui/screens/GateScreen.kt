@@ -58,10 +58,12 @@ fun GateScreen(
     var lastAttempt by remember { mutableStateOf(0L) }
 
     LaunchedEffect(Unit) {
-        val dao = app.db.dao()
-        enrolled = dao.enrolledPersons().mapNotNull { p ->
-            p.embedding?.let { p.id to engine.fromBytes(it) }
-        }
+        try {
+            val dao = app.db.dao()
+            enrolled = dao.enrolledPersons().mapNotNull { p ->
+                p.embedding?.let { p.id to engine.fromBytes(it) }
+            }
+        } catch (_: Exception) { }
     }
 
     // auto-clear result card

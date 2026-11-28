@@ -30,16 +30,18 @@ fun CameraPreview(
     AndroidView(factory = { previewView }, modifier = modifier)
 
     LaunchedEffect(lensFacing) {
-        val provider = suspendCancellableCoroutine<ProcessCameraProvider> { cont ->
-            val future = ProcessCameraProvider.getInstance(context)
-            future.addListener({ cont.resume(future.get()) }, ContextCompat.getMainExecutor(context))
-        }
-        val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
-        val analysis = ImageAnalysis.Builder()
-            .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
-            .build()
-        analysis.setAnalyzer(executor) { proxy -> onFrame(proxy) }
         try {
+            val provider = suspendCancellableCoroutine<ProcessCameraProvider?> { cont ->
+                val future = ProcessCameraProvider.getInstance(context)
+                future.addListener({
+                    try { cont.resume(future.get()) } catch (_: Exception) { cont.resume(null) }
+                }, ContextCompat.getMainExecutor(context))
+            } ?: return@LaunchedEffect
+            val preview = Preview.Builder().build().also { it.setSurfaceProvider(previewView.surfaceProvider) }
+            val analysis = ImageAnalysis.Builder()
+                .setBackpressureStrategy(ImageAnalysis.STRATEGY_KEEP_ONLY_LATEST)
+                .build()
+            analysis.setAnalyzer(executor) { proxy -> onFrame(proxy) }
             provider.unbindAll()
             provider.bindToLifecycle(
                 lifecycleOwner,

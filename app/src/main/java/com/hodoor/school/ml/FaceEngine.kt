@@ -51,9 +51,17 @@ class FaceEngine(context: Context) {
     }
 
     private fun loadModel(context: Context, name: String): ByteBuffer {
-        context.assets.openFd(name).use { afd ->
-            FileInputStream(afd.fileDescriptor).channel.use { ch ->
-                return ch.map(FileChannel.MapMode.READ_ONLY, afd.startOffset, afd.declaredLength)
+        return try {
+            context.assets.openFd(name).use { afd ->
+                FileInputStream(afd.fileDescriptor).channel.use { ch ->
+                    ch.map(FileChannel.MapMode.READ_ONLY, afd.startOffset, afd.declaredLength)
+                }
+            }
+        } catch (e: Exception) {
+            // asset compressed or fd unavailable: copy into a direct buffer
+            val bytes = context.assets.open(name).use { it.readBytes() }
+            ByteBuffer.allocateDirect(bytes.size).order(ByteOrder.nativeOrder()).apply {
+                put(bytes); rewind()
             }
         }
     }
