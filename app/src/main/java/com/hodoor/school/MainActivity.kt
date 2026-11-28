@@ -1,0 +1,269 @@
+package com.hodoor.school
+
+import android.Manifest
+import android.content.pm.PackageManager
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.*
+import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.navigation.NavHostController
+import androidx.navigation.NavType
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import androidx.navigation.navArgument
+import com.hodoor.school.data.SettingsRepo
+import com.hodoor.school.data.TYPE_STUDENT
+import com.hodoor.school.ml.FaceEngine
+import com.hodoor.school.ui.*
+import com.hodoor.school.ui.screens.*
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.haze
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+class MainActivity : ComponentActivity() {
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        enableEdgeToEdge()
+        setContent { HodoorApp() }
+    }
+}
+
+@Composable
+fun HodoorApp() {
+    val context = LocalContext.current
+    val settingsRepo = remember { SettingsRepo(context) }
+    val settings by settingsRepo.settings.collectAsState(initial = null)
+    val dark = settings?.darkMode ?: true
+
+    var engine by remember { mutableStateOf<FaceEngine?>(null) }
+    LaunchedEffect(Unit) {
+        engine = withContext(Dispatchers.Default) { FaceEngine(context.applicationContext) }
+    }
+
+    var hasCamera by remember {
+        mutableStateOf(ContextCompat.checkSelfPermission(context, Manifest.permission.CAMERA) == PackageManager.PERMISSION_GRANTED)
+    }
+    val permLauncher = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted -> hasCamera = granted }
+    LaunchedEffect(Unit) {
+        if (!hasCamera) permLauncher.launch(Manifest.permission.CAMERA)
+    }
+
+    HodoorTheme(dark = dark) {
+        CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Rtl) {
+            val s = settings
+            val e = engine
+            if (s == null || e == null) {
+                Box(
+                    Modifier.fillMaxSize().background(
+                        Brush.verticalGradient(
+                            if (dark) listOf(AppColors.DarkBg2, AppColors.DarkBg1)
+                            else listOf(AppColors.LightBg1, AppColors.LightBg2)
+                        )
+                    ),
+                    contentAlignment = Alignment.Center
+                ) { CircularProgressIndicator(color = MaterialTheme.colorScheme.primary) }
+            } else {
+                MainNav(dark = dark, engine = e, settingsRepo = settingsRepo, hasCamera = hasCamera)
+            }
+        }
+    }
+}
+
+@Composable
+fun MainNav(
+    dark: Boolean,
+    engine: FaceEngine,
+    settingsRepo: SettingsRepo,
+    hasCamera: Boolean
+) {
+    val nav: NavHostController = rememberNavController()
+    val haze = remember { HazeState() }
+    val scope = rememberCoroutineScope()
+    val backStackEntry by nav.currentBackStackEntryAsState()
+    val route = backStackEntry?.destination?.route ?: "gate"
+    var unlocked by remember { mutableStateOf(false) }
+
+    val toggleTheme: () -> Unit = {
+        scope.launch(Dispatchers.IO) { settingsRepo.update { it.copy(darkMode = !it.darkMode) } }
+    }
+    val goAdmin: (String) -> Unit = { dest ->
+        if (unlocked) nav.navigate(dest) else nav.navigate("pin")
+    }
+
+    Box(
+        Modifier
+            .fillMaxSize()
+            .background(
+                Brush.verticalGradient(
+                    if (dark) listOf(AppColors.DarkBg2, AppColors.DarkBg1)
+                    else listOf(AppColors.LightBg1, AppColors.LightBg2)
+                )
+            )
+            .haze(haze)
+    ) {
+        Column(Modifier.fillMaxSize()) {
+            if (route != "gate" && !route.startsWith("enroll") && route != "pin") {
+                GlassTopBar(
+                    haze = haze, dark = dark,
+                    title = when {
+                        route.startsWith("people") -> "الأشخاص"
+                        route == "records" -> "سجل الحضور"
+                        route == "reports" -> "التقارير"
+                        route == "settings" -> "الإعدادات"
+                        route.startsWith("personEdit") -> "بيانات الشخص"
+                        else -> "حضور"
+                    },
+                    modifier = Modifier.statusBarsPadding().padding(horizontal = 14.dp, vertical = 10.dp),
+                    navigationIcon = if (route.startsWith("personEdit")) AppIcons.ChevronRight else null,
+                    onNavigateBack = if (route.startsWith("personEdit")) ({ nav.popBackStack() }) else null
+                )
+            }
+            Box(Modifier.weight(1f)) {
+                NavHost(
+                    navController = nav,
+                    startDestination = "gate",
+                    modifier = Modifier.padding(
+                        horizontal = if (route == "gate" || route.startsWith("enroll")) 0.dp else 14.dp
+                    )
+                ) {
+                    composable("gate") {
+                        if (hasCamera) GateScreen(
+                            haze = haze, dark = dark, settingsRepo = settingsRepo, engine = engine,
+                            onToggleTheme = toggleTheme,
+                            onAdmin = { goAdmin("people") }
+                        ) else PermissionNote()
+                    }
+                    composable("pin") {
+                        PinScreen(haze, dark, settingsRepo,
+                            onSuccess = { unlocked = true; nav.navigate("people") { popUpTo("gate") } },
+                            onCancel = { nav.popBackStack() })
+                    }
+                    composable(
+                        "people?type={type}",
+                        arguments = listOf(navArgument("type") { defaultValue = TYPE_STUDENT })
+                    ) { entry ->
+                        val type = entry.arguments?.getString("type") ?: TYPE_STUDENT
+                        PeopleScreen(
+                            haze = haze, dark = dark, type = type,
+                            onTypeChange = { t -> nav.navigate("people?type=$t") },
+                            onAdd = { nav.navigate("personEdit?type=$type&id=0") },
+                            onEdit = { id -> nav.navigate("personEdit?type=$type&id=$id") },
+                            onEnroll = { id -> nav.navigate("enroll/$id") }
+                        )
+                    }
+                    composable(
+                        "personEdit?type={type}&id={id}",
+                        arguments = listOf(
+                            navArgument("type") { defaultValue = TYPE_STUDENT },
+                            navArgument("id") { defaultValue = "0" }
+                        )
+                    ) { entry ->
+                        val type = entry.arguments?.getString("type") ?: TYPE_STUDENT
+                        val id = entry.arguments?.getString("id")?.toLongOrNull() ?: 0L
+                        PersonEditScreen(
+                            haze = haze, dark = dark, type = type, personId = id,
+                            onDone = { nav.popBackStack() },
+                            onEnroll = { pid -> nav.navigate("enroll/$pid") },
+                            onDeleted = { nav.popBackStack() }
+                        )
+                    }
+                    composable(
+                        "enroll/{id}",
+                        arguments = listOf(navArgument("id") { type = NavType.LongType })
+                    ) { entry ->
+                        val id = entry.arguments?.getLong("id") ?: 0L
+                        EnrollScreen(haze = haze, dark = dark, personId = id, engine = engine,
+                            onDone = { nav.popBackStack() })
+                    }
+                    composable("records") { RecordsScreen(haze = haze, dark = dark, settingsRepo = settingsRepo) }
+                    composable("reports") { ReportsScreen(haze = haze, dark = dark, settingsRepo = settingsRepo) }
+                    composable("settings") {
+                        SettingsScreen(haze = haze, dark = dark, settingsRepo = settingsRepo, engine = engine,
+                            onToggleTheme = toggleTheme)
+                    }
+                }
+            }
+        }
+
+        val currentTop = when {
+            route == "gate" -> "gate"
+            route.startsWith("people") || route.startsWith("personEdit") || route.startsWith("enroll") -> "people"
+            route == "records" -> "records"
+            route == "reports" -> "reports"
+            route == "settings" -> "settings"
+            else -> ""
+        }
+        if (route != "pin") {
+            Row(
+                Modifier
+                    .align(Alignment.BottomCenter)
+                    .navigationBarsPadding()
+                    .padding(horizontal = 16.dp, vertical = 12.dp)
+                    .fillMaxWidth()
+                    .glass(haze, RoundedCornerShape(26.dp), dark)
+                    .padding(horizontal = 8.dp, vertical = 8.dp),
+                horizontalArrangement = Arrangement.SpaceEvenly
+            ) {
+                BottomNavItem(AppIcons.ScanFace, "البوابة", currentTop == "gate") {
+                    nav.navigate("gate") { popUpTo("gate") { inclusive = true } }
+                }
+                BottomNavItem(AppIcons.Users, "الأشخاص", currentTop == "people") { goAdmin("people") }
+                BottomNavItem(AppIcons.ClipboardList, "السجل", currentTop == "records") { goAdmin("records") }
+                BottomNavItem(AppIcons.ChartColumn, "التقارير", currentTop == "reports") { goAdmin("reports") }
+                BottomNavItem(AppIcons.Settings, "الإعدادات", currentTop == "settings") { goAdmin("settings") }
+            }
+        }
+    }
+}
+
+@Composable
+fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        modifier = Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable(onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
+    ) {
+        Icon(
+            icon, contentDescription = null,
+            tint = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f),
+            modifier = Modifier.size(23.dp)
+        )
+        Spacer(Modifier.height(3.dp))
+        Text(
+            label,
+            style = MaterialTheme.typography.labelMedium,
+            color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+        )
+    }
+}
+
+@Composable
+fun PermissionNote() {
+    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+        Text("التطبيق يحتاج إذن الكاميرا ليعمل", color = MaterialTheme.colorScheme.onBackground)
+    }
+}
