@@ -134,17 +134,20 @@ fun MainNav(
         if (unlocked) nav.navigate(dest) else nav.navigate("pin")
     }
 
-    Box(
-        Modifier
-            .fillMaxSize()
-            .background(
-                Brush.verticalGradient(
-                    if (dark) listOf(AppColors.DarkBg2, AppColors.DarkBg1)
-                    else listOf(AppColors.LightBg1, AppColors.LightBg2)
+    Box(Modifier.fillMaxSize()) {
+        // Haze source layer: must be a SIBLING of every glass (hazeChild) element,
+        // never their ancestor, or haze throws at draw time.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .background(
+                    Brush.verticalGradient(
+                        if (dark) listOf(AppColors.DarkBg2, AppColors.DarkBg1)
+                        else listOf(AppColors.LightBg1, AppColors.LightBg2)
+                    )
                 )
-            )
-            .haze(haze)
-    ) {
+                .haze(haze)
+        )
         Column(Modifier.fillMaxSize()) {
             if (route != "gate" && !route.startsWith("enroll") && route != "pin") {
                 GlassTopBar(
