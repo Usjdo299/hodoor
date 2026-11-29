@@ -114,7 +114,7 @@ fun RecordsScreen(
                         val p = personMap[a.personId] ?: return@items
                         GlassCard(haze, dark, Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(p)
+                                Avatar(p, dark)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(p.name, style = MaterialTheme.typography.titleMedium)
@@ -136,7 +136,7 @@ fun RecordsScreen(
                     items(absences, key = { it.first.id }) { (p, onLeave) ->
                         GlassCard(haze, dark, Modifier.fillMaxWidth()) {
                             Row(Modifier.padding(12.dp), verticalAlignment = Alignment.CenterVertically) {
-                                Avatar(p)
+                                Avatar(p, dark)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(p.name, style = MaterialTheme.typography.titleMedium)
@@ -270,13 +270,13 @@ private fun AddLeaveDialog(
 }
 
 @Composable
-fun Avatar(p: Person) {
+fun Avatar(p: Person, dark: Boolean) {
     if (p.photoPath != null && File(p.photoPath).exists()) {
         AsyncImage(model = File(p.photoPath), contentDescription = null,
             modifier = Modifier.size(44.dp).clip(CircleShape), contentScale = ContentScale.Crop)
     } else {
         Box(
-            Modifier.size(44.dp).clip(CircleShape),
+            Modifier.size(44.dp).clip(CircleShape).background(AppColors.tintBrush(dark)),
             contentAlignment = Alignment.Center
         ) {
             Text(p.name.take(1), style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)

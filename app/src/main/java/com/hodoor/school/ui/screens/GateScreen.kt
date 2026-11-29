@@ -21,7 +21,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.asImageBitmap
 import coil.compose.AsyncImage
 import com.hodoor.school.App
@@ -197,7 +199,12 @@ fun GateScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(AppIcons.ScanFace, contentDescription = null, tint = AppColors.PrimaryDark, modifier = Modifier.size(26.dp))
+            Box(
+                Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(AppColors.brandBrush(true)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(AppIcons.ScanFace, contentDescription = null, tint = Color(0xFF122028), modifier = Modifier.size(22.dp))
+            }
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(settings?.schoolName ?: "حضور", style = MaterialTheme.typography.titleMedium, color = AppColors.OverlayText)
@@ -224,22 +231,23 @@ fun GateScreen(
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
         Box(modifier = Modifier.size(250.dp)) {
-            val c = when {
-                result is GateResult.Known -> AppColors.Success
-                result is GateResult.Unknown -> AppColors.Danger
-                facePresent -> AppColors.PrimaryDark
-                else -> AppColors.OverlayText.copy(alpha = 0.45f)
+            // Brand gradient frame while scanning; solid semantics for results.
+            val frameBrush: Brush = when {
+                result is GateResult.Known -> SolidColor(AppColors.Success)
+                result is GateResult.Unknown -> SolidColor(AppColors.Danger)
+                facePresent -> Brush.linearGradient(AppColors.BrandGradDark)
+                else -> SolidColor(AppColors.OverlayText.copy(alpha = 0.45f))
             }
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val l = 48f; val t = 9f
-                drawLine(c, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(l, 0f), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, l), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width - l, 0f), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width, l), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(l, size.height), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(0f, size.height - l), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(size.width, size.height), androidx.compose.ui.geometry.Offset(size.width - l, size.height), t)
-                drawLine(c, androidx.compose.ui.geometry.Offset(size.width, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height - l), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(l, 0f), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(0f, 0f), androidx.compose.ui.geometry.Offset(0f, l), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width - l, 0f), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(size.width, 0f), androidx.compose.ui.geometry.Offset(size.width, l), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(l, size.height), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(0f, size.height), androidx.compose.ui.geometry.Offset(0f, size.height - l), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(size.width, size.height), androidx.compose.ui.geometry.Offset(size.width - l, size.height), t)
+                drawLine(frameBrush, androidx.compose.ui.geometry.Offset(size.width, size.height), androidx.compose.ui.geometry.Offset(size.width, size.height - l), t)
             }
         }
 
@@ -298,7 +306,7 @@ fun GateScreen(
                                     )
                                 } else {
                                     Box(
-                                        Modifier.size(66.dp).clip(CircleShape).background(AppColors.PrimaryDark.copy(alpha = 0.18f)),
+                                        Modifier.size(66.dp).clip(CircleShape).background(AppColors.tintBrush(true)),
                                         contentAlignment = Alignment.Center
                                     ) {
                                         Icon(AppIcons.Users, contentDescription = null, tint = AppColors.PrimaryDark)
@@ -371,7 +379,7 @@ fun GateScreen(
                                 )
                             } else {
                                 Box(
-                                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.PrimaryDark.copy(alpha = 0.18f)),
+                                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.tintBrush(true)),
                                     contentAlignment = Alignment.Center
                                 ) { Icon(AppIcons.Users, contentDescription = null, tint = AppColors.PrimaryDark) }
                             }

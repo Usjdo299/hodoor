@@ -106,7 +106,7 @@ fun PersonRow(p: Person, haze: HazeState, dark: Boolean, onEdit: () -> Unit, onE
             } else {
                 Box(
                     Modifier.size(52.dp).clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.15f)),
+                        .background(AppColors.tintBrush(dark)),
                     contentAlignment = Alignment.Center
                 ) {
                     Text(p.name.take(1), style = MaterialTheme.typography.titleMedium,

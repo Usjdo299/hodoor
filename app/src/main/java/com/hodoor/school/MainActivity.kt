@@ -281,22 +281,31 @@ fun MainNav(
 fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onCamera: Boolean, dark: Boolean, onClick: () -> Unit) {
     val accent = if (onCamera) AppColors.PrimaryDark else MaterialTheme.colorScheme.primary
     val idle = if (onCamera) AppColors.OverlaySub else AppColors.subText(dark)
-    val tint by animateColorAsState(if (selected) accent else idle, animationSpec = tween(200), label = "navTint")
-    val pill by animateColorAsState(
-        if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
-        animationSpec = tween(200), label = "navPill"
-    )
+    val labelTint by animateColorAsState(if (selected) accent else idle, animationSpec = tween(200), label = "navTint")
+    // Selected icon sits on the brand gradient: onPrimary is dark text on the
+    // light ramp, white on the petrol ramp. Both pass AA on every stop.
+    val onGradient = if (onCamera || dark) Color(0xFF122028) else Color(0xFFFCFDFD)
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .background(pill)
             .clickable(onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp)
+            .padding(horizontal = 10.dp, vertical = 6.dp)
     ) {
-        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(22.dp))
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(14.dp))
+                .then(
+                    if (selected) Modifier.background(AppColors.brandBrush(if (onCamera) true else dark))
+                    else Modifier
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(icon, contentDescription = null, tint = if (selected) onGradient else idle, modifier = Modifier.size(22.dp))
+        }
         Spacer(Modifier.height(3.dp))
-        Text(label, style = MaterialTheme.typography.labelMedium, color = tint)
+        Text(label, style = MaterialTheme.typography.labelMedium, color = labelTint)
     }
 }
 

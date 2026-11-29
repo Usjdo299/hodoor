@@ -111,9 +111,9 @@ fun GlassButton(
             .clip(shape)
             .then(
                 when {
-                    accent -> Modifier.background(
-                        if (enabled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+                    accent -> Modifier.then(
+                        if (enabled) Modifier.background(AppColors.brandBrush(dark))
+                        else Modifier.background(MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f))
                     )
                     else -> Modifier
                         .background(if (dark) Color(0xFF232B35) else Color(0xFFF1F3F4))

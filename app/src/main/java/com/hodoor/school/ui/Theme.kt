@@ -5,6 +5,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -39,6 +40,20 @@ object AppColors {
     val OverlayBorder = Color(0xFFEDF0F2).copy(alpha = 0.10f)
     val OverlayText = Color(0xFFEDF0F2)
     val OverlaySub = Color(0xFFEDF0F2).copy(alpha = 0.62f)
+
+    // Brand gradients: same-hue petrol ramps, stops close in value (mud-free
+    // OKLCH approach from i2colors). Every stop keeps on-primary text at
+    // >= 4.5:1: light ramp darkest stop 7.8:1, lightest 5.0:1 against white;
+    // dark ramp reaches 6.7:1 against onPrimary #122028.
+    val BrandGradLight = listOf(Color(0xFF35566B), Color(0xFF44667A), Color(0xFF4F7489))
+    val BrandGradDark = listOf(Color(0xFF84AABD), Color(0xFF9BB8C6), Color(0xFFB0C6D0))
+    fun brandBrush(dark: Boolean) = Brush.linearGradient(if (dark) BrandGradDark else BrandGradLight)
+
+    // Soft tinted wash for avatar / icon placeholder surfaces.
+    fun tintBrush(dark: Boolean): Brush {
+        val p = if (dark) PrimaryDark else PrimaryLight
+        return Brush.linearGradient(listOf(p.copy(alpha = 0.26f), p.copy(alpha = 0.10f)))
+    }
 
     // Theme-aware semantics for text on regular surfaces (camera overlays use the
     // dark variants directly, since those surfaces are always dark).
