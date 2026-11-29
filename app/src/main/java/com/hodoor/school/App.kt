@@ -1,13 +1,22 @@
 package com.hodoor.school
 
 import android.app.Application
+import android.content.Context
 import android.content.Intent
+import androidx.multidex.MultiDex
 import com.hodoor.school.data.AppDatabase
 import java.io.PrintWriter
 import java.io.StringWriter
 import kotlin.system.exitProcess
 
 class App : Application() {
+
+    // Load secondary dex files explicitly before anything else: the app ships
+    // 3 dex files and some ROMs fail to resolve classes outside classes.dex.
+    override fun attachBaseContext(base: Context) {
+        super.attachBaseContext(base)
+        MultiDex.install(this)
+    }
     val db: AppDatabase by lazy { AppDatabase.get(this) }
 
     private fun isCrashProcess(): Boolean {
