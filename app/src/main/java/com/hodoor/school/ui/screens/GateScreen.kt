@@ -32,7 +32,6 @@ import com.hodoor.school.data.SettingsRepo
 import com.hodoor.school.ml.FaceEngine
 import com.hodoor.school.ui.*
 import com.hodoor.school.util.Dates
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.*
 import java.io.File
 

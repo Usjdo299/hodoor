@@ -37,8 +37,6 @@ import com.hodoor.school.ml.FaceEngine
 import com.hodoor.school.report.ReportScheduler
 import com.hodoor.school.ui.*
 import com.hodoor.school.ui.screens.*
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.haze
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -142,8 +140,7 @@ fun MainNav(
     }
 
     Box(Modifier.fillMaxSize()) {
-        // Haze source layer: must be a SIBLING of every glass (hazeChild) element,
-        // never their ancestor, or haze throws at draw time.
+        // Background layer (no backdrop blur anywhere; all surfaces are solid)
         Box(
             Modifier
                 .fillMaxSize()
@@ -153,7 +150,6 @@ fun MainNav(
                         else listOf(AppColors.LightBg1, AppColors.LightBg2)
                     )
                 )
-                .haze(haze)
         )
         Column(Modifier.fillMaxSize()) {
             if (route != "gate" && !route.startsWith("enroll") && route != "pin") {

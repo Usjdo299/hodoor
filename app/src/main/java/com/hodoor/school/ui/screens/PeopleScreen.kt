@@ -20,7 +20,6 @@ import com.hodoor.school.data.Person
 import com.hodoor.school.data.TYPE_STAFF
 import com.hodoor.school.data.TYPE_STUDENT
 import com.hodoor.school.ui.*
-import dev.chrisbanes.haze.HazeState
 import java.io.File
 
 @Composable

@@ -13,8 +13,8 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.unit.dp
 import com.hodoor.school.data.SettingsRepo
 import com.hodoor.school.ui.AppColors
+import com.hodoor.school.ui.HazeState
 import com.hodoor.school.ui.glass
-import dev.chrisbanes.haze.HazeState
 
 @Composable
 fun PinScreen(

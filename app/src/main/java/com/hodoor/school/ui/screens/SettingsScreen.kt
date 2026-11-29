@@ -26,7 +26,6 @@ import com.hodoor.school.update.UpdateChecker
 import com.hodoor.school.util.Dates
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 
 @Composable

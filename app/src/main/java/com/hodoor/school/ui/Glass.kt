@@ -11,71 +11,39 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeChild
+
+/** Placeholder kept so screen signatures stay stable. There is no backdrop
+ *  blur anywhere in the app anymore; every surface below is solid. */
+class HazeState
+
+private fun cardBg(dark: Boolean, solid: Boolean) = when {
+    solid && dark -> Color(0xFF131920)
+    solid -> Color(0xFFF8FAFB)
+    dark -> Color(0xFF171D25)
+    else -> Color.White
+}
+
+private fun cardBorder(dark: Boolean, solid: Boolean) =
+    if (dark) Color.White.copy(alpha = if (solid) 0.10f else 0.07f)
+    else Color(0xFF1A222A).copy(alpha = if (solid) 0.12f else 0.08f)
 
 /**
- * iOS-style liquid glass: real backdrop blur (haze), a quiet milky tint, very fine
- * grain, a layered depth wash (brighter crown, darker foot) and a soft specular
- * edge that is brightest at the top. [solid] raises the scrim opacity for content
- * that must stay readable over a busy live camera image.
+ * Solid professional surface. [solid] marks overlays that float over the live
+ * camera: fully opaque with a stronger shadow so text stays crisp on any image.
  */
 fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean, solid: Boolean = false): Modifier {
-    val tint = when {
-        solid && dark -> Color.White.copy(alpha = 0.09f)
-        solid -> Color.White.copy(alpha = 0.30f)
-        dark -> Color.White.copy(alpha = 0.10f)
-        else -> Color.White.copy(alpha = 0.55f)
-    }
-    val scrim = when {
-        solid && dark -> Color(0xFF12171D).copy(alpha = 0.74f)
-        solid -> Color(0xFFF7F9FA).copy(alpha = 0.86f)
-        dark -> Color(0xFF10151B).copy(alpha = 0.32f)
-        else -> Color.White.copy(alpha = 0.22f)
-    }
-    val base = if (haze != null)
-        this.clip(shape).hazeChild(
-            haze,
-            HazeStyle(
-                backgroundColor = scrim,
-                tints = listOf(HazeTint(tint)),
-                blurRadius = if (solid) 30.dp else 28.dp,
-                noiseFactor = 0.05f
-            )
-        )
-    else this.clip(shape).background(if (solid) scrim else tint)
-    return base
-        // layered translucency: light gathers at the crown, the foot sits darker
-        .background(
-            Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (dark) 0.07f else 0.14f),
-                    Color.Transparent,
-                    Color.Black.copy(alpha = if (dark) 0.10f else 0.04f)
-                )
-            )
-        )
-        // specular edge: a hairline that catches light from above
-        .border(
-            width = 0.8.dp,
-            brush = Brush.verticalGradient(
-                listOf(
-                    Color.White.copy(alpha = if (dark) 0.32f else 0.75f),
-                    Color.White.copy(alpha = if (dark) 0.10f else 0.30f),
-                    Color.White.copy(alpha = if (dark) 0.04f else 0.16f)
-                )
-            ),
-            shape = shape
-        )
+    return this
+        .shadow(if (solid) 12.dp else 2.dp, shape, clip = false)
+        .clip(shape)
+        .background(cardBg(dark, solid))
+        .border(1.dp, cardBorder(dark, solid), shape)
 }
 
 @Composable
@@ -83,7 +51,7 @@ fun GlassCard(
     haze: HazeState?,
     dark: Boolean,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = RoundedCornerShape(20.dp),
     solid: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
@@ -106,8 +74,8 @@ fun GlassTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .glass(haze, RoundedCornerShape(20.dp), dark)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .glass(haze, RoundedCornerShape(18.dp), dark)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (navigationIcon != null && onNavigateBack != null) {
@@ -133,15 +101,20 @@ fun GlassButton(
     enabled: Boolean = true
 ) {
     val shape = RoundedCornerShape(14.dp)
-    val bg = when {
-        !enabled -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)
-        accent -> MaterialTheme.colorScheme.primary
-        else -> Color.Transparent
-    }
     Row(
         modifier = modifier
             .clip(shape)
-            .then(if (accent) Modifier.background(bg) else Modifier.glass(haze, shape, dark))
+            .then(
+                when {
+                    accent -> Modifier.background(
+                        if (enabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
+                    )
+                    else -> Modifier
+                        .background(if (dark) Color(0xFF1D242D) else Color(0xFFF0F3F5))
+                        .border(1.dp, cardBorder(dark, false), shape)
+                }
+            )
             .clickable(enabled = enabled, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -158,7 +131,11 @@ fun GlassButton(
         Text(
             text,
             style = MaterialTheme.typography.labelLarge,
-            color = if (accent) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onBackground
+            color = when {
+                accent && enabled -> MaterialTheme.colorScheme.onPrimary
+                accent -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f)
+                else -> MaterialTheme.colorScheme.onBackground
+            }
         )
     }
 }
@@ -173,11 +150,16 @@ fun GlassChip(
     modifier: Modifier = Modifier,
     color: Color = MaterialTheme.colorScheme.primary
 ) {
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(12.dp)
     Box(
         modifier = modifier
             .clip(shape)
-            .then(if (selected) Modifier.background(color) else Modifier.glass(haze, shape, dark))
+            .then(
+                if (selected) Modifier.background(color)
+                else Modifier
+                    .background(if (dark) Color(0xFF1D242D) else Color(0xFFF0F3F5))
+                    .border(1.dp, cardBorder(dark, false), shape)
+            )
             .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 8.dp)
     ) {
@@ -199,18 +181,17 @@ fun GlassField(
     modifier: Modifier = Modifier,
     singleLine: Boolean = true
 ) {
-    val shape = RoundedCornerShape(16.dp)
     OutlinedTextField(
         value = value,
         onValueChange = onValueChange,
         label = { Text(label) },
         singleLine = singleLine,
-        shape = shape,
+        shape = RoundedCornerShape(14.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
-            unfocusedBorderColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.2f),
+            unfocusedBorderColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f),
             focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = if (dark) Color.White.copy(alpha = 0.05f) else Color.White.copy(alpha = 0.5f)
+            unfocusedContainerColor = if (dark) Color(0xFF1B212A) else Color(0xFFF4F6F8)
         ),
         modifier = modifier.fillMaxWidth()
     )

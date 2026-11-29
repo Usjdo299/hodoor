@@ -17,7 +17,6 @@ import com.hodoor.school.camera.CameraPreview
 import com.hodoor.school.data.SettingsRepo
 import com.hodoor.school.ml.FaceEngine
 import com.hodoor.school.ui.*
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.*
 
 /** Live calibration overlay: shows the current similarity score against each

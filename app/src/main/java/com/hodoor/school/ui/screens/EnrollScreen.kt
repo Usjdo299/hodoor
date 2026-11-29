@@ -17,7 +17,6 @@ import com.hodoor.school.App
 import com.hodoor.school.camera.CameraPreview
 import com.hodoor.school.ml.FaceEngine
 import com.hodoor.school.ui.*
-import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import java.io.File
