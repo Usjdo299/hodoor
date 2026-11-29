@@ -14,8 +14,8 @@ android {
         applicationId = "com.hodoor.school"
         minSdk = 26
         targetSdk = 34
-        versionCode = 6
-        versionName = "1.5"
+        versionCode = 7
+        versionName = "1.6"
         multiDexEnabled = true
         vectorDrawables { useSupportLibrary = true }
         ndk { abiFilters += listOf("armeabi-v7a", "arm64-v8a") }

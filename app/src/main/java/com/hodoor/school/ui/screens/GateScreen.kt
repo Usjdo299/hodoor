@@ -2,7 +2,13 @@ package com.hodoor.school.ui.screens
 
 import android.graphics.Bitmap
 import androidx.camera.core.CameraSelector
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -188,7 +194,7 @@ fun GateScreen(
                 .fillMaxWidth()
                 .statusBarsPadding()
                 .padding(14.dp)
-                .glass(haze, RoundedCornerShape(20.dp), dark)
+                .glass(haze, RoundedCornerShape(20.dp), dark, solid = true)
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
@@ -209,7 +215,7 @@ fun GateScreen(
                 Icon(AppIcons.RefreshCcw, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
             }
             IconButton(onClick = onAdmin) {
-                Icon(AppIcons.ShieldCheck, contentDescription = null, tint = AppColors.Gold)
+                Icon(AppIcons.ShieldCheck, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             }
         }
 
@@ -241,7 +247,7 @@ fun GateScreen(
         Spacer(Modifier.height(20.dp))
         Box(
             Modifier
-                .glass(haze, RoundedCornerShape(50), dark)
+                .glass(haze, RoundedCornerShape(50), dark, solid = true)
                 .padding(horizontal = 20.dp, vertical = 10.dp)
         ) {
             Text(
@@ -252,74 +258,95 @@ fun GateScreen(
         }
         }
 
-        // result card
+        // result card: solid glass so text stays readable over the live camera
+        AnimatedVisibility(
+            visible = result != null,
+            modifier = Modifier.align(Alignment.BottomCenter),
+            enter = slideInVertically(initialOffsetY = { it / 3 }) + fadeIn(),
+            exit = slideOutVertically(targetOffsetY = { it / 3 }) + fadeOut()
+        ) {
         result?.let { r ->
             GlassCard(
                 haze, dark,
                 modifier = Modifier
-                    .align(Alignment.BottomCenter)
                     .padding(start = 16.dp, end = 16.dp, bottom = 128.dp)
-                    .fillMaxWidth()
+                    .fillMaxWidth(),
+                solid = true
             ) {
                 when (r) {
-                    is GateResult.Known -> Row(
-                        Modifier.padding(16.dp),
-                        verticalAlignment = Alignment.CenterVertically
-                    ) {
-                        if (r.person.photoPath != null && File(r.person.photoPath).exists()) {
-                            AsyncImage(
-                                model = File(r.person.photoPath),
-                                contentDescription = null,
-                                modifier = Modifier.size(64.dp).clip(CircleShape),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            Box(
-                                Modifier.size(64.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(AppIcons.Users, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            }
-                        }
-                        Spacer(Modifier.width(14.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text("أهلاً ${r.person.name}", style = MaterialTheme.typography.titleMedium)
-                            val sub = if (r.person.type == "student")
-                                "${r.person.grade} - ${r.person.section}".trim(' ', '-')
-                            else r.person.roleTitle
-                            if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f))
-                            Text(Dates.timeOf(Dates.nowMillis()), style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
-                        }
+                    is GateResult.Known -> {
                         val (txt, col) = when (r.status) {
                             "present" -> "حاضر" to AppColors.Success
                             "late" -> "متأخر" to AppColors.Warning
                             else -> "مسجل مسبقاً" to MaterialTheme.colorScheme.primary
                         }
-                        Box(
-                            Modifier.clip(RoundedCornerShape(12.dp)).background(col.copy(alpha = 0.18f)).padding(horizontal = 12.dp, vertical = 8.dp)
-                        ) { Text(txt, color = col, style = MaterialTheme.typography.labelLarge) }
+                        Row(
+                            Modifier.padding(18.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            // avatar with a status ring
+                            Box(contentAlignment = Alignment.Center) {
+                                Box(
+                                    Modifier.size(76.dp).clip(CircleShape)
+                                        .border(2.dp, col.copy(alpha = 0.7f), CircleShape)
+                                )
+                                if (r.person.photoPath != null && File(r.person.photoPath).exists()) {
+                                    AsyncImage(
+                                        model = File(r.person.photoPath),
+                                        contentDescription = null,
+                                        modifier = Modifier.size(66.dp).clip(CircleShape),
+                                        contentScale = ContentScale.Crop
+                                    )
+                                } else {
+                                    Box(
+                                        Modifier.size(66.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        Icon(AppIcons.Users, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                    }
+                                }
+                            }
+                            Spacer(Modifier.width(16.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text("أهلاً ${r.person.name}", style = MaterialTheme.typography.titleLarge)
+                                val sub = if (r.person.type == "student")
+                                    "${r.person.grade} - ${r.person.section}".trim(' ', '-')
+                                else r.person.roleTitle
+                                if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                Spacer(Modifier.height(2.dp))
+                                Text(Dates.timeOf(Dates.nowMillis()), style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
+                            }
+                            Box(
+                                Modifier.clip(RoundedCornerShape(12.dp))
+                                    .background(col.copy(alpha = 0.14f))
+                                    .border(1.dp, col.copy(alpha = 0.45f), RoundedCornerShape(12.dp))
+                                    .padding(horizontal = 12.dp, vertical = 8.dp)
+                            ) { Text(txt, color = col, style = MaterialTheme.typography.labelLarge) }
+                        }
                     }
                     GateResult.Unknown -> Row(
-                        Modifier.padding(16.dp),
+                        Modifier.padding(18.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Box(
-                            Modifier.size(64.dp).clip(CircleShape).background(AppColors.Danger.copy(alpha = 0.15f)),
+                            Modifier.size(64.dp).clip(CircleShape).background(AppColors.Danger.copy(alpha = 0.13f))
+                                .border(1.dp, AppColors.Danger.copy(alpha = 0.4f), CircleShape),
                             contentAlignment = Alignment.Center
                         ) { Icon(AppIcons.UserX, contentDescription = null, tint = AppColors.Danger) }
-                        Spacer(Modifier.width(14.dp))
+                        Spacer(Modifier.width(16.dp))
                         Column {
                             Text("غير مسجل", style = MaterialTheme.typography.titleMedium, color = AppColors.Danger)
                             Text("راجع إدارة المدرسة لتسجيل بصمتك", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f))
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
                             Text("إن كنت مسجلاً مسبقاً: اقترب من الكاميرا، أو أعد تسجيل بصمتك من صفحتك لتحديثها", style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
                         }
                     }
                 }
             }
+        }
         }
 
         // ambiguity card: two people too similar, never guess
@@ -329,9 +356,10 @@ fun GateScreen(
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
                     .padding(start = 16.dp, end = 16.dp, bottom = 128.dp)
-                    .fillMaxWidth()
+                    .fillMaxWidth(),
+                solid = true
             ) {
-                Column(Modifier.padding(16.dp)) {
+                Column(Modifier.padding(18.dp)) {
                     Text("التشابه عالٍ بين شخصين، أكّد من بالكاميرا:",
                         style = MaterialTheme.typography.titleMedium, color = AppColors.Warning)
                     Spacer(Modifier.height(12.dp))

@@ -186,7 +186,7 @@ private fun LeavesTab(
                         Box(
                             Modifier.size(44.dp).clip(CircleShape),
                             contentAlignment = Alignment.Center
-                        ) { Icon(AppIcons.CalendarDays, contentDescription = null, tint = AppColors.Gold) }
+                        ) { Icon(AppIcons.CalendarDays, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
                         Spacer(Modifier.width(12.dp))
                         Column(Modifier.weight(1f)) {
                             Text(p?.name ?: "محذوف", style = MaterialTheme.typography.titleMedium)

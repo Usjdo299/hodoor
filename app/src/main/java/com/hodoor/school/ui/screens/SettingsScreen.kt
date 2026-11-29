@@ -79,7 +79,7 @@ fun SettingsScreen(
         updateInfo?.let { u ->
             GlassCard(haze, dark, Modifier.fillMaxWidth()) {
                 Column(Modifier.padding(14.dp)) {
-                    Text("يتوفر تحديث جديد: ${u.version}", style = MaterialTheme.typography.titleMedium, color = AppColors.Gold)
+                    Text("يتوفر تحديث جديد: ${u.version}", style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.height(8.dp))
                     GlassButton("تحديث الآن", {
                         context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(u.apkUrl)))

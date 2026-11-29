@@ -23,29 +23,55 @@ import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeChild
 
-fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean): Modifier {
-    // iPhone-style liquid glass: real backdrop blur (haze), milky tint, fine grain,
-    // and a light-at-top edge highlight that reads as refraction.
-    val tint = if (dark) Color.White.copy(alpha = 0.13f) else Color.White.copy(alpha = 0.60f)
+/**
+ * iOS-style liquid glass: real backdrop blur (haze), a quiet milky tint, very fine
+ * grain, a layered depth wash (brighter crown, darker foot) and a soft specular
+ * edge that is brightest at the top. [solid] raises the scrim opacity for content
+ * that must stay readable over a busy live camera image.
+ */
+fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean, solid: Boolean = false): Modifier {
+    val tint = when {
+        solid && dark -> Color.White.copy(alpha = 0.09f)
+        solid -> Color.White.copy(alpha = 0.30f)
+        dark -> Color.White.copy(alpha = 0.10f)
+        else -> Color.White.copy(alpha = 0.55f)
+    }
+    val scrim = when {
+        solid && dark -> Color(0xFF12171D).copy(alpha = 0.74f)
+        solid -> Color(0xFFF7F9FA).copy(alpha = 0.86f)
+        dark -> Color(0xFF10151B).copy(alpha = 0.32f)
+        else -> Color.White.copy(alpha = 0.22f)
+    }
     val base = if (haze != null)
         this.clip(shape).hazeChild(
             haze,
             HazeStyle(
-                backgroundColor = if (dark) Color(0xFF0A1020).copy(alpha = 0.30f) else Color.White.copy(alpha = 0.20f),
+                backgroundColor = scrim,
                 tints = listOf(HazeTint(tint)),
-                blurRadius = 26.dp,
-                noiseFactor = 0.12f
+                blurRadius = if (solid) 30.dp else 28.dp,
+                noiseFactor = 0.05f
             )
         )
-    else this.clip(shape).background(tint)
+    else this.clip(shape).background(if (solid) scrim else tint)
     return base
+        // layered translucency: light gathers at the crown, the foot sits darker
+        .background(
+            Brush.verticalGradient(
+                listOf(
+                    Color.White.copy(alpha = if (dark) 0.07f else 0.14f),
+                    Color.Transparent,
+                    Color.Black.copy(alpha = if (dark) 0.10f else 0.04f)
+                )
+            )
+        )
+        // specular edge: a hairline that catches light from above
         .border(
-            width = 1.dp,
+            width = 0.8.dp,
             brush = Brush.verticalGradient(
                 listOf(
-                    Color.White.copy(alpha = if (dark) 0.38f else 0.85f),
-                    Color.White.copy(alpha = if (dark) 0.12f else 0.35f),
-                    Color.White.copy(alpha = if (dark) 0.05f else 0.20f)
+                    Color.White.copy(alpha = if (dark) 0.32f else 0.75f),
+                    Color.White.copy(alpha = if (dark) 0.10f else 0.30f),
+                    Color.White.copy(alpha = if (dark) 0.04f else 0.16f)
                 )
             ),
             shape = shape
@@ -57,11 +83,12 @@ fun GlassCard(
     haze: HazeState?,
     dark: Boolean,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(22.dp),
+    shape: Shape = RoundedCornerShape(24.dp),
+    solid: Boolean = false,
     onClick: (() -> Unit)? = null,
     content: @Composable ColumnScope.() -> Unit
 ) {
-    var m = modifier.glass(haze, shape, dark)
+    var m = modifier.glass(haze, shape, dark, solid)
     if (onClick != null) m = m.clip(shape).clickable(onClick = onClick)
     Column(modifier = m, content = content)
 }
@@ -105,7 +132,7 @@ fun GlassButton(
     accent: Boolean = true,
     enabled: Boolean = true
 ) {
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(14.dp)
     val bg = when {
         !enabled -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f)
         accent -> MaterialTheme.colorScheme.primary
