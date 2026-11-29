@@ -15,7 +15,12 @@ data class SchoolSettings(
     val startHour: Int = 8,
     val startMinute: Int = 0,
     val graceMinutes: Int = 10,
-    val threshold: Float = 0.75f,
+    val threshold: Float = 0.78f,
+    val telegramEnabled: Boolean = false,
+    val telegramToken: String = "",
+    val telegramChatId: String = "",
+    val reportHour: Int = 13,
+    val reportMinute: Int = 30,
     // workdays: java.time.DayOfWeek values 1=Mon..7=Sun; default Iraqi school week Sun..Thu
     val workdays: Set<Int> = setOf(7, 1, 2, 3, 4)
 )
@@ -29,6 +34,11 @@ class SettingsRepo(private val context: Context) {
         val SM = intPreferencesKey("start_minute")
         val GRACE = intPreferencesKey("grace_minutes")
         val THRESH = floatPreferencesKey("threshold")
+        val TG_ON = booleanPreferencesKey("telegram_enabled")
+        val TG_TOKEN = stringPreferencesKey("telegram_token")
+        val TG_CHAT = stringPreferencesKey("telegram_chat_id")
+        val TG_HOUR = intPreferencesKey("report_hour")
+        val TG_MIN = intPreferencesKey("report_minute")
         val WORKDAYS = stringSetPreferencesKey("workdays")
     }
 
@@ -40,7 +50,12 @@ class SettingsRepo(private val context: Context) {
             startHour = p[K.SH] ?: 8,
             startMinute = p[K.SM] ?: 0,
             graceMinutes = p[K.GRACE] ?: 10,
-            threshold = p[K.THRESH] ?: 0.75f,
+            threshold = p[K.THRESH] ?: 0.78f,
+            telegramEnabled = p[K.TG_ON] ?: false,
+            telegramToken = p[K.TG_TOKEN] ?: "",
+            telegramChatId = p[K.TG_CHAT] ?: "",
+            reportHour = p[K.TG_HOUR] ?: 13,
+            reportMinute = p[K.TG_MIN] ?: 30,
             workdays = p[K.WORKDAYS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(7, 1, 2, 3, 4)
         )
     }
@@ -54,7 +69,12 @@ class SettingsRepo(private val context: Context) {
                 startHour = p[K.SH] ?: 8,
                 startMinute = p[K.SM] ?: 0,
                 graceMinutes = p[K.GRACE] ?: 10,
-                threshold = p[K.THRESH] ?: 0.75f,
+                threshold = p[K.THRESH] ?: 0.78f,
+            telegramEnabled = p[K.TG_ON] ?: false,
+            telegramToken = p[K.TG_TOKEN] ?: "",
+            telegramChatId = p[K.TG_CHAT] ?: "",
+            reportHour = p[K.TG_HOUR] ?: 13,
+            reportMinute = p[K.TG_MIN] ?: 30,
                 workdays = p[K.WORKDAYS]?.mapNotNull { it.toIntOrNull() }?.toSet() ?: setOf(7, 1, 2, 3, 4)
             )
             val n = transform(cur)
@@ -65,6 +85,11 @@ class SettingsRepo(private val context: Context) {
             p[K.SM] = n.startMinute
             p[K.GRACE] = n.graceMinutes
             p[K.THRESH] = n.threshold
+            p[K.TG_ON] = n.telegramEnabled
+            p[K.TG_TOKEN] = n.telegramToken
+            p[K.TG_CHAT] = n.telegramChatId
+            p[K.TG_HOUR] = n.reportHour
+            p[K.TG_MIN] = n.reportMinute
             p[K.WORKDAYS] = n.workdays.map { it.toString() }.toSet()
         }
     }

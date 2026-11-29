@@ -56,6 +56,8 @@ fun GateScreen(
     var busy by remember { mutableStateOf(false) }
     var unknownStrikes by remember { mutableStateOf(0) }
     var lastAttempt by remember { mutableStateOf(0L) }
+    var confirmCandidates by remember { mutableStateOf<List<Person>?>(null) }
+    val votes = remember { mutableStateListOf<Long?>() }
 
     LaunchedEffect(Unit) {
         try {
@@ -72,14 +74,41 @@ fun GateScreen(
             delay(4000)
             result = null
             unknownStrikes = 0
+            votes.clear()
         }
+    }
+    LaunchedEffect(confirmCandidates) {
+        if (confirmCandidates != null) {
+            delay(8000)
+            confirmCandidates = null
+            votes.clear()
+        }
+    }
+
+    suspend fun recordAttendance(person: Person, sim: Float) {
+        val dao = app.db.dao()
+        val today = Dates.today()
+        val existing = dao.attendanceFor(person.id, today)
+        val status = if (existing != null) "recorded"
+        else {
+            val cur = settings
+            val limit = (cur?.startHour ?: 8) * 60 + (cur?.startMinute ?: 0) + (cur?.graceMinutes ?: 10)
+            val late = Dates.minutesNow() > limit
+            dao.insertAttendance(
+                Attendance(personId = person.id, date = today,
+                    timeMillis = Dates.nowMillis(), status = if (late) "late" else "present")
+            )
+            if (late) "late" else "present"
+        }
+        result = GateResult.Known(person, status, sim)
+        votes.clear()
     }
 
     Box(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         CameraPreview(lensFacing = lensFacing, onFrame = { proxy ->
             try {
                 val now = System.currentTimeMillis()
-                if (result != null || busy) { proxy.close(); return@CameraPreview }
+                if (result != null || confirmCandidates != null || busy) { proxy.close(); return@CameraPreview }
                 val bmp = engine.frameToBitmap(proxy)
                 proxy.close()
                 val faces = engine.detect(bmp)
@@ -99,31 +128,36 @@ fun GateScreen(
                         val emb = engine.embed(crop)
                         crop.recycle()
                         val dao = app.db.dao()
-                        val m = engine.matchWithMargin(emb, enrolled, settings?.threshold ?: 0.75f, 0.05f)
-                        if (m != null) {
-                            unknownStrikes = 0
-                            val person = dao.personById(m.personId)
-                            if (person != null) {
-                                val today = Dates.today()
-                                val existing = dao.attendanceFor(person.id, today)
-                                val status = if (existing != null) "recorded"
-                                else {
-                                    val cur = settings
-                                    val limit = (cur?.startHour ?: 8) * 60 + (cur?.startMinute ?: 0) + (cur?.graceMinutes ?: 10)
-                                    val late = Dates.minutesNow() > limit
-                                    dao.insertAttendance(
-                                        Attendance(personId = person.id, date = today,
-                                            timeMillis = Dates.nowMillis(), status = if (late) "late" else "present")
-                                    )
-                                    if (late) "late" else "present"
-                                }
-                                result = GateResult.Known(person, status, m.similarity)
+                        val thr = settings?.threshold ?: 0.78f
+                        val (top, second) = engine.topTwo(emb, enrolled)
+
+                        // two enrolled people too close: never guess, ask for a tap
+                        if (top != null && second != null && top.personId != second.personId &&
+                            top.similarity >= thr && second.similarity >= thr - 0.05f &&
+                            top.similarity - second.similarity < 0.06f
+                        ) {
+                            val p1 = dao.personById(top.personId)
+                            val p2 = dao.personById(second.personId)
+                            if (p1 != null && p2 != null && confirmCandidates == null) {
+                                confirmCandidates = listOf(p1, p2)
                             }
                         } else {
-                            unknownStrikes++
-                            if (unknownStrikes >= 3) {
-                                result = GateResult.Unknown
+                            // multi-frame voting: same person in 3 of the last 5 frames wins
+                            votes.add(if (top != null && top.similarity >= thr) top.personId else null)
+                            if (votes.size > 5) votes.removeAt(0)
+                            val counts = votes.groupingBy { it }.eachCount()
+                            val winner = counts.filterKeys { it != null }.maxByOrNull { it.value }
+                            if (winner != null && winner.value >= 3) {
                                 unknownStrikes = 0
+                                val person = dao.personById(winner.key!!)
+                                if (person != null) recordAttendance(person, top?.similarity ?: 0f)
+                            } else if ((counts[null] ?: 0) >= 3) {
+                                votes.clear()
+                                unknownStrikes++
+                                if (unknownStrikes >= 2) {
+                                    result = GateResult.Unknown
+                                    unknownStrikes = 0
+                                }
                             }
                         }
                     } catch (_: Exception) {
@@ -268,6 +302,46 @@ fun GateScreen(
                             Text("غير مسجل", style = MaterialTheme.typography.titleMedium, color = AppColors.Danger)
                             Text("راجع إدارة المدرسة لتسجيل بصمتك", style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f))
+                        }
+                    }
+                }
+            }
+        }
+
+        // ambiguity card: two people too similar, never guess
+        confirmCandidates?.let { cands ->
+            GlassCard(
+                haze, dark,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .padding(start = 16.dp, end = 16.dp, bottom = 128.dp)
+                    .fillMaxWidth()
+            ) {
+                Column(Modifier.padding(16.dp)) {
+                    Text("التشابه عالٍ بين شخصين، أكّد من بالكاميرا:",
+                        style = MaterialTheme.typography.titleMedium, color = AppColors.Warning)
+                    Spacer(Modifier.height(12.dp))
+                    cands.forEach { person ->
+                        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(vertical = 4.dp)) {
+                            if (person.photoPath != null && File(person.photoPath).exists()) {
+                                AsyncImage(
+                                    model = File(person.photoPath), contentDescription = null,
+                                    modifier = Modifier.size(44.dp).clip(CircleShape), contentScale = ContentScale.Crop
+                                )
+                            } else {
+                                Box(
+                                    Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                                    contentAlignment = Alignment.Center
+                                ) { Icon(AppIcons.Users, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Text(person.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            GlassButton("هذا هو", {
+                                scope.launch(Dispatchers.Default) {
+                                    confirmCandidates = null
+                                    recordAttendance(person, 0f)
+                                }
+                            }, haze = haze, dark = dark)
                         }
                     }
                 }

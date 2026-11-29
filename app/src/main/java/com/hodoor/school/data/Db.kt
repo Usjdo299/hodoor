@@ -48,6 +48,7 @@ interface SchoolDao {
     @Query("SELECT * FROM persons WHERE active = 1 ORDER BY name") fun activePersons(): Flow<List<Person>>
     @Query("SELECT * FROM persons WHERE type = :type AND active = 1 ORDER BY name") fun personsByType(type: String): Flow<List<Person>>
     @Query("SELECT * FROM persons WHERE active = 1 AND embedding IS NOT NULL") suspend fun enrolledPersons(): List<Person>
+    @Query("SELECT * FROM persons WHERE active = 1") suspend fun allActive(): List<Person>
     @Query("UPDATE persons SET active = 0 WHERE id = :id") suspend fun archivePerson(id: Long)
     @Query("DELETE FROM persons WHERE id = :id") suspend fun deletePerson(id: Long)
 

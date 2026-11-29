@@ -276,6 +276,22 @@ class FaceEngine(context: Context) {
         return Quality(true, null)
     }
 
+    /** Top two candidates regardless of threshold (for voting and ambiguity handling). */
+    fun topTwo(emb: FloatArray, enrolled: List<Pair<Long, FloatArray>>): Pair<Match?, Match?> {
+        var best: Match? = null
+        var second: Match? = null
+        for ((id, e) in enrolled) {
+            val sc = cosine(emb, e)
+            if (best == null || sc > best!!.similarity) {
+                second = best
+                best = Match(id, sc)
+            } else if (second == null || sc > second!!.similarity) {
+                second = Match(id, sc)
+            }
+        }
+        return best to second
+    }
+
     /** Match requiring the best score to clear the threshold AND beat the runner-up by margin. */
     fun matchWithMargin(emb: FloatArray, enrolled: List<Pair<Long, FloatArray>>, threshold: Float, margin: Float): Match? {
         var best: Match? = null

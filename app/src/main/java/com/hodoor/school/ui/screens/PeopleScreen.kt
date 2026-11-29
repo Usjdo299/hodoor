@@ -87,7 +87,7 @@ fun PeopleScreen(
             onClick = onAdd,
             haze = haze, dark = dark,
             icon = AppIcons.Plus,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 116.dp)
         )
     }
 }

@@ -34,6 +34,7 @@ import androidx.navigation.navArgument
 import com.hodoor.school.data.SettingsRepo
 import com.hodoor.school.data.TYPE_STUDENT
 import com.hodoor.school.ml.FaceEngine
+import com.hodoor.school.report.ReportScheduler
 import com.hodoor.school.ui.*
 import com.hodoor.school.ui.screens.*
 import dev.chrisbanes.haze.HazeState
@@ -56,6 +57,12 @@ fun HodoorApp() {
     val settingsRepo = remember { SettingsRepo(context) }
     val settings by settingsRepo.settings.collectAsState(initial = null)
     val dark = settings?.darkMode ?: true
+
+    // re-arm the daily Telegram report alarm whenever the app starts
+    LaunchedEffect(settings?.telegramEnabled, settings?.reportHour, settings?.reportMinute) {
+        val st = settings ?: return@LaunchedEffect
+        if (st.telegramEnabled) ReportScheduler.reschedule(context, true, st.reportHour, st.reportMinute)
+    }
 
     var engine by remember { mutableStateOf<FaceEngine?>(null) }
     var engineError by remember { mutableStateOf<String?>(null) }

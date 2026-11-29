@@ -19,7 +19,13 @@ import com.hodoor.school.backup.Backup
 import com.hodoor.school.data.SettingsRepo
 import com.hodoor.school.ml.FaceEngine
 import com.hodoor.school.ui.*
+import com.hodoor.school.report.ReportBuilder
+import com.hodoor.school.report.ReportScheduler
+import com.hodoor.school.report.Telegram
 import com.hodoor.school.update.UpdateChecker
+import com.hodoor.school.util.Dates
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import dev.chrisbanes.haze.HazeState
 import kotlinx.coroutines.launch
 
@@ -151,6 +157,115 @@ fun SettingsScreen(
                     onValueChange = { v -> scope.launch { settingsRepo.update { it.copy(threshold = (v * 100).toInt() / 100f) } } },
                     valueRange = 0.6f..0.9f,
                     colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
+                )
+            }
+        }
+
+        // ---- daily Telegram report ----
+        run {
+            var token by remember(s.telegramToken) { mutableStateOf(s.telegramToken) }
+            var hourText by remember(s.reportHour) { mutableStateOf(s.reportHour.toString()) }
+            var minText by remember(s.reportMinute) { mutableStateOf(s.reportMinute.toString().padStart(2, '0')) }
+            var tgStatus by remember { mutableStateOf<String?>(null) }
+            var sending by remember { mutableStateOf(false) }
+            var chatChoices by remember { mutableStateOf<List<Telegram.Chat>?>(null) }
+
+            GlassCard(haze, dark, Modifier.fillMaxWidth()) {
+                Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text("التقرير اليومي على تيليجرام", style = MaterialTheme.typography.titleMedium)
+                            Text("يُرسل تلقائياً: ملخص نصي + صور التقرير + ملف PDF",
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                        }
+                        GlassSwitch(s.telegramEnabled) { on ->
+                            scope.launch {
+                                settingsRepo.update { it.copy(telegramEnabled = on) }
+                                ReportScheduler.reschedule(context, on, s.reportHour, s.reportMinute)
+                            }
+                        }
+                    }
+
+                    GlassField(token, { token = it }, "رمز البوت (من BotFather)", haze, dark)
+                    GlassButton("حفظ الرمز", {
+                        scope.launch {
+                            settingsRepo.update { it.copy(telegramToken = token.trim()) }
+                            msg = "تم حفظ رمز البوت"
+                        }
+                    }, haze = haze, dark = dark, icon = AppIcons.Check, accent = false,
+                        enabled = token.trim() != s.telegramToken)
+
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassField(hourText, { hourText = it.filter { c -> c.isDigit() }.take(2) }, "ساعة", haze, dark,
+                            modifier = Modifier.weight(1f))
+                        GlassField(minText, { minText = it.filter { c -> c.isDigit() }.take(2) }, "دقيقة", haze, dark,
+                            modifier = Modifier.weight(1f))
+                        GlassButton("حفظ الوقت", {
+                            val h = hourText.toIntOrNull()?.coerceIn(0, 23) ?: 13
+                            val m = minText.toIntOrNull()?.coerceIn(0, 59) ?: 30
+                            scope.launch {
+                                settingsRepo.update { it.copy(reportHour = h, reportMinute = m) }
+                                ReportScheduler.reschedule(context, s.telegramEnabled, h, m)
+                                msg = "سيُرسل التقرير يومياً الساعة %02d:%02d".format(h, m)
+                            }
+                        }, haze = haze, dark = dark, accent = false, modifier = Modifier.weight(1.4f))
+                    }
+
+                    Text(
+                        if (s.telegramChatId.isBlank()) "لم يُحدد حساب المدير بعد"
+                        else "حساب المدير: ${s.telegramChatId}",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    )
+                    Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                        GlassButton("جلب المحادثات", {
+                            scope.launch {
+                                tgStatus = "جاري الجلب... أرسل أي رسالة للبوت من تيليجرام المدير أولاً"
+                                val chats = withContext(Dispatchers.IO) { Telegram.recentChats(s.telegramToken) }
+                                if (chats.isEmpty()) tgStatus = "لا توجد رسائل. افتح البوت في تيليجرام المدير وأرسل له أي رسالة ثم أعد المحاولة"
+                                else { chatChoices = chats; tgStatus = null }
+                            }
+                        }, haze = haze, dark = dark, accent = false, enabled = s.telegramToken.isNotBlank())
+                        GlassButton(if (sending) "جاري الإرسال..." else "إرسال تقرير تجريبي الآن", {
+                            scope.launch {
+                                sending = true
+                                tgStatus = "جاري تجهيز التقرير وإرساله..."
+                                val err = withContext(Dispatchers.IO) {
+                                    ReportBuilder.sendDaily(context, app.db.dao(), s, Dates.today())
+                                }
+                                tgStatus = err ?: "تم إرسال التقرير التجريبي بنجاح"
+                                sending = false
+                            }
+                        }, haze = haze, dark = dark, icon = AppIcons.Share2,
+                            enabled = !sending && s.telegramToken.isNotBlank() && s.telegramChatId.isNotBlank())
+                    }
+                    tgStatus?.let {
+                        Text(it, style = MaterialTheme.typography.bodyMedium,
+                            color = if (it.startsWith("تم")) AppColors.Success else AppColors.Warning)
+                    }
+                }
+            }
+
+            chatChoices?.let { choices ->
+                AlertDialog(
+                    onDismissRequest = { chatChoices = null },
+                    containerColor = MaterialTheme.colorScheme.surface,
+                    title = { Text("اختر حساب المدير", style = MaterialTheme.typography.titleLarge) },
+                    text = {
+                        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                            choices.forEach { c ->
+                                GlassButton(c.title, {
+                                    scope.launch {
+                                        settingsRepo.update { it.copy(telegramChatId = c.id) }
+                                        chatChoices = null
+                                        msg = "تم ربط حساب المدير"
+                                    }
+                                }, haze = null, dark = dark, accent = false, modifier = Modifier.fillMaxWidth())
+                            }
+                        }
+                    },
+                    confirmButton = { TextButton(onClick = { chatChoices = null }) { Text("إلغاء") } }
                 )
             }
         }

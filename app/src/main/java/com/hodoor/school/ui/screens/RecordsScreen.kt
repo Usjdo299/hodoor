@@ -37,6 +37,7 @@ fun RecordsScreen(
     var tab by remember { mutableStateOf(0) } // 0 حضور 1 غياب 2 إجازات
     var date by remember { mutableStateOf(Dates.today()) }
     var typeFilter by remember { mutableStateOf("all") }
+    var query by remember { mutableStateOf("") }
 
     val persons by dao.activePersons().collectAsState(initial = emptyList())
     val attendance by dao.attendanceOn(date).collectAsState(initial = emptyList())
@@ -46,11 +47,12 @@ fun RecordsScreen(
     val personMap = remember(persons) { persons.associateBy { it.id } }
 
     var absences by remember { mutableStateOf<List<Pair<Person, Boolean>>>(emptyList()) } // person, onLeave
-    LaunchedEffect(date, persons, attendance, leaves, typeFilter) {
+    LaunchedEffect(date, persons, attendance, leaves, typeFilter, query) {
         val attIds = attendance.map { it.personId }.toSet()
         val list = ArrayList<Pair<Person, Boolean>>()
         for (p in persons) {
             if (typeFilter != "all" && p.type != typeFilter) continue
+            if (query.isNotBlank() && !p.name.contains(query.trim(), ignoreCase = true)) continue
             if (p.id in attIds) continue
             val onLeave = dao.leaveFor(p.id, date) != null
             list.add(p to onLeave)
@@ -82,6 +84,9 @@ fun RecordsScreen(
         }
         Spacer(Modifier.height(10.dp))
 
+        GlassField(query, { query = it }, "بحث بالاسم في السجل", haze, dark)
+        Spacer(Modifier.height(10.dp))
+
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             GlassChip("الحضور", tab == 0, { tab = 0 }, haze, dark)
             GlassChip("الغياب", tab == 1, { tab = 1 }, haze, dark)
@@ -100,8 +105,10 @@ fun RecordsScreen(
 
         when (tab) {
             0 -> {
-                val rows = attendance.filter { typeFilter == "all" || personMap[it.personId]?.type == typeFilter }
-                    .sortedBy { it.timeMillis }
+                val rows = attendance.filter { a ->
+                    (typeFilter == "all" || personMap[a.personId]?.type == typeFilter) &&
+                        (query.isBlank() || personMap[a.personId]?.name?.contains(query.trim(), ignoreCase = true) == true)
+                }.sortedBy { it.timeMillis }
                 if (rows.isEmpty()) EmptyNote(haze, dark, "لا يوجد حضور مسجل لهذا اليوم")
                 else LazyColumn(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(rows, key = { it.id }) { a ->
@@ -199,7 +206,7 @@ private fun LeavesTab(
         GlassButton(
             text = "إضافة إجازة", onClick = { showAdd = true },
             haze = haze, dark = dark, icon = AppIcons.Plus,
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = 92.dp)
+            modifier = Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(bottom = 116.dp)
         )
     }
 
