@@ -1,6 +1,7 @@
 package com.hodoor.school.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -58,22 +59,24 @@ fun PeopleScreen(
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Icon(AppIcons.Users, contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.4f),
+                        tint = AppColors.faintText(dark),
                         modifier = Modifier.size(40.dp))
                     Spacer(Modifier.height(10.dp))
                     Text(
                         if (type == TYPE_STUDENT) "لا يوجد طلاب بعد" else "لا يوجد موظفون بعد",
                         style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = AppColors.subText(dark)
                     )
                     Text("أضف أول شخص وسجّل بصمة وجهه", style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f))
+                        color = AppColors.faintText(dark))
                 }
             }
         } else {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                 items(filtered, key = { it.id }) { p ->
-                    PersonRow(p, haze, dark, onEdit = { onEdit(p.id) }, onEnroll = { onEnroll(p.id) })
+                    Box(Modifier.animateItem()) {
+                        PersonRow(p, haze, dark, onEdit = { onEdit(p.id) }, onEnroll = { onEnroll(p.id) })
+                    }
                 }
                 item { Spacer(Modifier.height(90.dp)) }
             }
@@ -117,18 +120,18 @@ fun PersonRow(p: Person, haze: HazeState, dark: Boolean, onEdit: () -> Unit, onE
                     listOf(p.grade, p.section).filter { it.isNotBlank() }.joinToString(" - ")
                 else p.roleTitle
                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                    color = AppColors.subText(dark))
             }
             val enrolledBadge = p.embedding != null
             Box(
                 Modifier.clip(RoundedCornerShape(10.dp))
-                    .background((if (enrolledBadge) AppColors.Success else AppColors.Warning).copy(alpha = 0.15f))
+                    .border(1.dp, (if (enrolledBadge) AppColors.success(dark) else AppColors.warning(dark)).copy(alpha = 0.45f), RoundedCornerShape(10.dp))
                     .padding(horizontal = 8.dp, vertical = 5.dp)
             ) {
                 Text(
                     if (enrolledBadge) "بصمة مسجلة" else "بدون بصمة",
                     style = MaterialTheme.typography.labelMedium,
-                    color = if (enrolledBadge) AppColors.Success else AppColors.Warning
+                    color = if (enrolledBadge) AppColors.success(dark) else AppColors.warning(dark)
                 )
             }
             Spacer(Modifier.width(6.dp))
@@ -136,7 +139,7 @@ fun PersonRow(p: Person, haze: HazeState, dark: Boolean, onEdit: () -> Unit, onE
                 Icon(AppIcons.ScanFace, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
             }
             IconButton(onClick = onEdit) {
-                Icon(AppIcons.Pencil, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f), modifier = Modifier.size(18.dp))
+                Icon(AppIcons.Pencil, contentDescription = null, tint = AppColors.subText(dark), modifier = Modifier.size(18.dp))
             }
         }
     }

@@ -197,24 +197,24 @@ fun GateScreen(
                 .padding(horizontal = 14.dp, vertical = 10.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Icon(AppIcons.ScanFace, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(26.dp))
+            Icon(AppIcons.ScanFace, contentDescription = null, tint = AppColors.PrimaryDark, modifier = Modifier.size(26.dp))
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
-                Text(settings?.schoolName ?: "حضور", style = MaterialTheme.typography.titleMedium)
+                Text(settings?.schoolName ?: "حضور", style = MaterialTheme.typography.titleMedium, color = AppColors.OverlayText)
                 Text(
                     if (enrolled.isEmpty()) "لا توجد بصمات مسجلة" else "المسجلون: ${enrolled.size}",
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                    color = AppColors.OverlaySub
                 )
             }
             IconButton(onClick = onToggleTheme) {
-                Icon(if (dark) AppIcons.Sun else AppIcons.Moon, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+                Icon(if (dark) AppIcons.Sun else AppIcons.Moon, contentDescription = null, tint = AppColors.OverlayText)
             }
             IconButton(onClick = { lensFacing = if (lensFacing == CameraSelector.LENS_FACING_FRONT) CameraSelector.LENS_FACING_BACK else CameraSelector.LENS_FACING_FRONT }) {
-                Icon(AppIcons.RefreshCcw, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground)
+                Icon(AppIcons.RefreshCcw, contentDescription = null, tint = AppColors.OverlayText)
             }
             IconButton(onClick = onAdmin) {
-                Icon(AppIcons.ShieldCheck, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                Icon(AppIcons.ShieldCheck, contentDescription = null, tint = AppColors.PrimaryDark)
             }
         }
 
@@ -227,8 +227,8 @@ fun GateScreen(
             val c = when {
                 result is GateResult.Known -> AppColors.Success
                 result is GateResult.Unknown -> AppColors.Danger
-                facePresent -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+                facePresent -> AppColors.PrimaryDark
+                else -> AppColors.OverlayText.copy(alpha = 0.45f)
             }
             androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                 val l = 48f; val t = 9f
@@ -252,7 +252,7 @@ fun GateScreen(
             Text(
                 if (facePresent) "ثبّت وجهك أمام الكاميرا" else "ضع وجهك داخل الإطار",
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.92f)
+                color = AppColors.OverlayText
             )
         }
         }
@@ -298,24 +298,24 @@ fun GateScreen(
                                     )
                                 } else {
                                     Box(
-                                        Modifier.size(66.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)),
+                                        Modifier.size(66.dp).clip(CircleShape).background(AppColors.PrimaryDark.copy(alpha = 0.18f)),
                                         contentAlignment = Alignment.Center
                                     ) {
-                                        Icon(AppIcons.Users, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                                        Icon(AppIcons.Users, contentDescription = null, tint = AppColors.PrimaryDark)
                                     }
                                 }
                             }
                             Spacer(Modifier.width(16.dp))
                             Column(Modifier.weight(1f)) {
-                                Text("أهلاً ${r.person.name}", style = MaterialTheme.typography.titleLarge)
+                                Text("أهلاً ${r.person.name}", style = MaterialTheme.typography.titleLarge, color = AppColors.OverlayText)
                                 val sub = if (r.person.type == "student")
                                     "${r.person.grade} - ${r.person.section}".trim(' ', '-')
                                 else r.person.roleTitle
                                 if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                    color = AppColors.OverlaySub)
                                 Spacer(Modifier.height(2.dp))
                                 Text(Dates.timeOf(Dates.nowMillis()), style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
+                                    color = AppColors.OverlaySub.copy(alpha = 0.75f))
                             }
                             Box(
                                 Modifier.clip(RoundedCornerShape(12.dp))
@@ -338,9 +338,9 @@ fun GateScreen(
                         Column {
                             Text("غير مسجل", style = MaterialTheme.typography.titleMedium, color = AppColors.Danger)
                             Text("راجع إدارة المدرسة لتسجيل بصمتك", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                color = AppColors.OverlaySub)
                             Text("إن كنت مسجلاً مسبقاً: اقترب من الكاميرا، أو أعد تسجيل بصمتك من صفحتك لتحديثها", style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
+                                color = AppColors.OverlaySub.copy(alpha = 0.75f))
                         }
                     }
                 }
@@ -371,12 +371,12 @@ fun GateScreen(
                                 )
                             } else {
                                 Box(
-                                    Modifier.size(44.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary.copy(alpha = 0.2f)),
+                                    Modifier.size(44.dp).clip(CircleShape).background(AppColors.PrimaryDark.copy(alpha = 0.18f)),
                                     contentAlignment = Alignment.Center
-                                ) { Icon(AppIcons.Users, contentDescription = null, tint = MaterialTheme.colorScheme.primary) }
+                                ) { Icon(AppIcons.Users, contentDescription = null, tint = AppColors.PrimaryDark) }
                             }
                             Spacer(Modifier.width(12.dp))
-                            Text(person.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium)
+                            Text(person.name, Modifier.weight(1f), style = MaterialTheme.typography.titleMedium, color = AppColors.OverlayText)
                             GlassButton("هذا هو", {
                                 scope.launch(Dispatchers.Default) {
                                     confirmCandidates = null

@@ -136,7 +136,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(2.dp))
                 Text("بداية الدوام: ${"%02d".format(s.startHour)}:${"%02d".format(s.startMinute)}  (سماحية التأخير ${s.graceMinutes} دقائق)",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+                    color = AppColors.subText(dark))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text("الساعة", style = MaterialTheme.typography.labelMedium)
                     GlassButton("-", { scope.launch { settingsRepo.update { it.copy(startHour = (it.startHour + 23) % 24) } } }, haze = haze, dark = dark, accent = false)
@@ -156,7 +156,7 @@ fun SettingsScreen(
                 Text("حساسية التعرف: ${"%.2f".format(s.threshold)}", style = MaterialTheme.typography.titleMedium)
                 Text("ارفعها إذا حصل تشابه بين شخصين، وانزِلها إذا لم يتعرف على المسجلين",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                    color = AppColors.subText(dark))
                 Slider(
                     value = s.threshold,
                     onValueChange = { v -> scope.launch { settingsRepo.update { it.copy(threshold = (v * 100).toInt() / 100f) } } },
@@ -183,7 +183,7 @@ fun SettingsScreen(
                             Text("التقرير اليومي على تيليجرام", style = MaterialTheme.typography.titleMedium)
                             Text("يُرسل تلقائياً: ملخص نصي + صور التقرير + ملف PDF",
                                 style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                color = AppColors.subText(dark))
                         }
                         GlassSwitch(s.telegramEnabled) { on ->
                             scope.launch {
@@ -222,7 +222,7 @@ fun SettingsScreen(
                         if (s.telegramChatId.isBlank()) "لم يُحدد حساب المدير بعد"
                         else "حساب المدير: ${s.telegramChatId}",
                         style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                        color = AppColors.subText(dark)
                     )
                     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                         GlassButton("جلب المحادثات", {
@@ -248,7 +248,7 @@ fun SettingsScreen(
                     }
                     tgStatus?.let {
                         Text(it, style = MaterialTheme.typography.bodyMedium,
-                            color = if (it.startsWith("تم")) AppColors.Success else AppColors.Warning)
+                            color = if (it.startsWith("تم")) AppColors.success(dark) else AppColors.warning(dark))
                     }
                 }
             }
@@ -317,13 +317,13 @@ fun SettingsScreen(
                 Text(
                     "بصمات الوجوه تُخزن مشفرة داخل هذا الجهاز فقط ولا تُرسل لأي خادم. استخدام بصمة الوجه للطلاب يتطلب موافقة إدارة المدرسة وأولياء الأمور.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    color = AppColors.subText(dark)
                 )
             }
         }
 
         msg?.let {
-            Text(it, color = AppColors.Success, style = MaterialTheme.typography.bodyMedium)
+            Text(it, color = AppColors.success(dark), style = MaterialTheme.typography.bodyMedium)
         }
 
         // footer credit
@@ -333,17 +333,17 @@ fun SettingsScreen(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text("برمجة وتصميم: علي كاظم", style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f))
+                    color = AppColors.subText(dark))
                 Spacer(Modifier.width(8.dp))
                 IconButton(onClick = {
                     context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/9647772561651")))
                 }, modifier = Modifier.size(28.dp)) {
-                    Icon(AppIcons.Whatsapp, contentDescription = null, tint = AppColors.Success, modifier = Modifier.size(20.dp))
+                    Icon(AppIcons.Whatsapp, contentDescription = null, tint = AppColors.success(dark), modifier = Modifier.size(20.dp))
                 }
             }
             Text("حضور v${BuildConfig.VERSION_NAME} • جميع الحقوق محفوظة",
                 style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
+                color = AppColors.faintText(dark))
         }
         Spacer(Modifier.height(110.dp))
     }

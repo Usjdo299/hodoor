@@ -78,16 +78,17 @@ fun CalibrateOverlay(haze: HazeState, dark: Boolean, engine: FaceEngine, setting
         val thr = settings?.threshold ?: 0.72f
         GlassCard(
             haze, dark,
-            Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 32.dp).fillMaxWidth()
+            Modifier.align(Alignment.BottomCenter).padding(start = 16.dp, end = 16.dp, bottom = 32.dp).fillMaxWidth(),
+            solid = true
         ) {
             Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("معايرة التعرف", style = MaterialTheme.typography.titleMedium)
+                Text("معايرة التعرف", style = MaterialTheme.typography.titleMedium, color = AppColors.OverlayText)
                 Text(
                     if (enrolled.isEmpty()) "لا يوجد أي بصمة مسجلة بعد"
                     else if (!faceSeen) "انظر إلى الكاميرا عن قرب"
                     else "العمود الأخضر يجب أن يتجاوز الحساسية (${"%.2f".format(thr)}) بفارق مريح",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+                    color = AppColors.OverlaySub
                 )
                 scores.forEachIndexed { i, (name, _, sim) ->
                     val pass = sim >= thr
@@ -97,12 +98,12 @@ fun CalibrateOverlay(haze: HazeState, dark: Boolean, engine: FaceEngine, setting
                                 .background(if (pass) AppColors.Success else AppColors.Danger)
                         )
                         Spacer(Modifier.width(8.dp))
-                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium)
+                        Text(name, Modifier.weight(1f), style = MaterialTheme.typography.bodyMedium, color = AppColors.OverlayText)
                         Text(
                             "%.3f".format(sim),
                             style = MaterialTheme.typography.titleSmall,
                             color = if (i == 0) (if (pass) AppColors.Success else AppColors.Danger)
-                            else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                            else AppColors.OverlayText
                         )
                     }
                 }
@@ -112,7 +113,7 @@ fun CalibrateOverlay(haze: HazeState, dark: Boolean, engine: FaceEngine, setting
                         "الفارق بين الأول والثاني: ${"%.3f".format(gap)}" +
                                 if (gap < 0.06f) " (قليل، قد يطلب التأكيد)" else " (جيد)",
                         style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                        color = AppColors.OverlaySub
                     )
                 }
                 GlassButton("إغلاق", onClose, haze = haze, dark = dark, accent = false)

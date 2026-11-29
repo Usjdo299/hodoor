@@ -8,6 +8,10 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -17,6 +21,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -98,7 +103,7 @@ fun HodoorApp() {
                     Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(24.dp)) {
                         Text("تعذر تشغيل محرك التعرف على الوجه", color = MaterialTheme.colorScheme.onBackground, style = MaterialTheme.typography.titleMedium)
                         Spacer(Modifier.height(8.dp))
-                        Text(err, color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f), style = MaterialTheme.typography.bodyMedium)
+                        Text(err, color = AppColors.subText(dark), style = MaterialTheme.typography.bodyMedium)
                     }
                 }
             } else if (s == null || e == null) {
@@ -174,7 +179,11 @@ fun MainNav(
                     startDestination = "gate",
                     modifier = Modifier.padding(
                         horizontal = if (route == "gate" || route.startsWith("enroll")) 0.dp else 14.dp
-                    )
+                    ),
+                    enterTransition = { fadeIn(animationSpec = tween(180)) },
+                    exitTransition = { fadeOut(animationSpec = tween(150)) },
+                    popEnterTransition = { fadeIn(animationSpec = tween(180)) },
+                    popExitTransition = { fadeOut(animationSpec = tween(150)) }
                 ) {
                     composable("gate") {
                         if (hasCamera) GateScreen(
@@ -244,40 +253,44 @@ fun MainNav(
             else -> ""
         }
         if (route != "pin") {
+            // dark-toned bar over the camera screens, theme surface elsewhere
+            val onCamera = route == "gate" || route.startsWith("enroll")
             Row(
                 Modifier
                     .align(Alignment.BottomCenter)
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 12.dp)
                     .fillMaxWidth()
-                    .glass(haze, RoundedCornerShape(28.dp), dark, solid = true)
+                    .glass(haze, RoundedCornerShape(28.dp), dark, solid = onCamera)
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                BottomNavItem(AppIcons.ScanFace, "البوابة", currentTop == "gate") {
+                BottomNavItem(AppIcons.ScanFace, "البوابة", currentTop == "gate", onCamera) {
                     nav.navigate("gate") { popUpTo("gate") { inclusive = true } }
                 }
-                BottomNavItem(AppIcons.Users, "الأشخاص", currentTop == "people") { goAdmin("people") }
-                BottomNavItem(AppIcons.ClipboardList, "السجل", currentTop == "records") { goAdmin("records") }
-                BottomNavItem(AppIcons.ChartColumn, "التقارير", currentTop == "reports") { goAdmin("reports") }
-                BottomNavItem(AppIcons.Settings, "الإعدادات", currentTop == "settings") { goAdmin("settings") }
+                BottomNavItem(AppIcons.Users, "الأشخاص", currentTop == "people", onCamera) { goAdmin("people") }
+                BottomNavItem(AppIcons.ClipboardList, "السجل", currentTop == "records", onCamera) { goAdmin("records") }
+                BottomNavItem(AppIcons.ChartColumn, "التقارير", currentTop == "reports", onCamera) { goAdmin("reports") }
+                BottomNavItem(AppIcons.Settings, "الإعدادات", currentTop == "settings", onCamera) { goAdmin("settings") }
             }
         }
     }
 }
 
 @Composable
-fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onClick: () -> Unit) {
-    val tint = if (selected) MaterialTheme.colorScheme.primary
-    else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.5f)
+fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onCamera: Boolean, onClick: () -> Unit) {
+    val accent = if (onCamera) AppColors.PrimaryDark else MaterialTheme.colorScheme.primary
+    val idle = if (onCamera) AppColors.OverlaySub else AppColors.subText(dark)
+    val tint by animateColorAsState(if (selected) accent else idle, animationSpec = tween(200), label = "navTint")
+    val pill by animateColorAsState(
+        if (selected) accent.copy(alpha = 0.14f) else Color.Transparent,
+        animationSpec = tween(200), label = "navPill"
+    )
     Column(
         horizontalAlignment = Alignment.CenterHorizontally,
         modifier = Modifier
             .clip(RoundedCornerShape(18.dp))
-            .then(
-                if (selected) Modifier.background(MaterialTheme.colorScheme.primary.copy(alpha = 0.13f))
-                else Modifier
-            )
+            .background(pill)
             .clickable(onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 7.dp)
     ) {

@@ -180,7 +180,7 @@ fun EnrollScreen(
             ) {
                 androidx.compose.foundation.Canvas(Modifier.fillMaxSize()) {
                     drawOval(
-                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.55f),
+                        color = AppColors.OverlayText.copy(alpha = 0.5f),
                         style = androidx.compose.ui.graphics.drawscope.Stroke(width = 5f)
                     )
                 }
@@ -194,12 +194,12 @@ fun EnrollScreen(
                     .fillMaxWidth()
                     .statusBarsPadding()
                     .padding(16.dp)
-                    .glass(haze, RoundedCornerShape(24.dp), dark)
+                    .glass(haze, RoundedCornerShape(24.dp), dark, solid = true)
                     .padding(18.dp)
             ) {
                 Text(
                     if (phase == 0) "تسجيل بصمة الوجه" else "التحقق من البصمة",
-                    style = MaterialTheme.typography.titleMedium
+                    style = MaterialTheme.typography.titleMedium, color = AppColors.OverlayText
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -209,7 +209,7 @@ fun EnrollScreen(
                         else -> POSES[currentPose]
                     },
                     style = MaterialTheme.typography.bodyLarge,
-                    color = if (hint != null) AppColors.Warning else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.85f)
+                    color = if (hint != null) AppColors.Warning else AppColors.OverlayText
                 )
                 Spacer(Modifier.height(14.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(7.dp)) {
@@ -220,9 +220,9 @@ fun EnrollScreen(
                                 .clip(CircleShape)
                                 .background(
                                     when {
-                                        phase == 1 -> MaterialTheme.colorScheme.primary
-                                        i < samples.size / SAMPLES_PER_POSE -> MaterialTheme.colorScheme.primary
-                                        else -> MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f)
+                                        phase == 1 -> AppColors.PrimaryDark
+                                        i < samples.size / SAMPLES_PER_POSE -> AppColors.PrimaryDark
+                                        else -> AppColors.OverlayText.copy(alpha = 0.20f)
                                     }
                                 )
                         )
@@ -236,7 +236,7 @@ fun EnrollScreen(
                         else -> "الوضعية ${currentPose + 1} من ${POSES.size} — لقطة ${samples.size % SAMPLES_PER_POSE + 1} من $SAMPLES_PER_POSE"
                     },
                     style = MaterialTheme.typography.labelMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                    color = AppColors.OverlaySub
                 )
             }
         }
@@ -277,7 +277,7 @@ fun EnrollScreen(
                 Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .glass(haze, RoundedCornerShape(26.dp), dark)
+                    .glass(haze, RoundedCornerShape(26.dp), dark, solid = true)
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -288,7 +288,7 @@ fun EnrollScreen(
                 Text(
                     "هذه البصمة قريبة جداً من بصمة «${duplicateName ?: ""}». إن كان نفس الشخص فعدّل بصمته من ملفه، وإلا أعد الالتقاط بإضاءة أفضل.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    color = AppColors.OverlaySub
                 )
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -304,7 +304,7 @@ fun EnrollScreen(
                 Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .glass(haze, RoundedCornerShape(26.dp), dark)
+                    .glass(haze, RoundedCornerShape(26.dp), dark, solid = true)
                     .padding(24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -315,7 +315,7 @@ fun EnrollScreen(
                 Text(
                     "لم نتمكن من التعرف عليك بعد الالتقاط. أعد التسجيل في إضاءة جيدة ووجه ثابت.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    color = AppColors.OverlaySub
                 )
                 Spacer(Modifier.height(18.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -334,7 +334,7 @@ fun EnrollScreen(
                 Modifier
                     .align(Alignment.Center)
                     .padding(24.dp)
-                    .glass(haze, RoundedCornerShape(26.dp), dark)
+                    .glass(haze, RoundedCornerShape(26.dp), dark, solid = true)
                     .padding(28.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -345,7 +345,7 @@ fun EnrollScreen(
                 Text(
                     "تم حفظ $totalSamples لقطة من ${POSES.size} وضعيات مختلفة والتحقق منها.",
                     style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.7f)
+                    color = AppColors.OverlaySub
                 )
                 Spacer(Modifier.height(20.dp))
                 GlassButton("تم", onClick = onDone, haze = haze, dark = dark)

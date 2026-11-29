@@ -24,19 +24,21 @@ import androidx.compose.ui.unit.dp
 class HazeState
 
 private fun cardBg(dark: Boolean, solid: Boolean) = when {
-    solid && dark -> Color(0xFF131920)
-    solid -> Color(0xFFF8FAFB)
-    dark -> Color(0xFF171D25)
-    else -> Color.White
+    solid -> AppColors.OverlayBg
+    dark -> AppColors.DarkSurface
+    else -> Color(0xFFFCFDFD)
 }
 
-private fun cardBorder(dark: Boolean, solid: Boolean) =
-    if (dark) Color.White.copy(alpha = if (solid) 0.10f else 0.07f)
-    else Color(0xFF1A222A).copy(alpha = if (solid) 0.12f else 0.08f)
+private fun cardBorder(dark: Boolean, solid: Boolean) = when {
+    solid -> AppColors.OverlayBorder
+    dark -> Color.White.copy(alpha = 0.06f)
+    else -> Color(0xFF232A30).copy(alpha = 0.07f)
+}
 
 /**
  * Solid professional surface. [solid] marks overlays that float over the live
- * camera: fully opaque with a stronger shadow so text stays crisp on any image.
+ * camera: dark-toned and opaque in BOTH themes so they stay calm and readable
+ * over any camera image.
  */
 fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean, solid: Boolean = false): Modifier {
     return this
@@ -45,6 +47,9 @@ fun Modifier.glass(haze: HazeState?, shape: Shape, dark: Boolean, solid: Boolean
         .background(cardBg(dark, solid))
         .border(1.dp, cardBorder(dark, solid), shape)
 }
+
+/** Camera-overlay surface without needing a theme flag. */
+fun Modifier.glassOverlay(shape: Shape): Modifier = glass(null, shape, dark = true, solid = true)
 
 @Composable
 fun GlassCard(
@@ -111,7 +116,7 @@ fun GlassButton(
                         else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.10f)
                     )
                     else -> Modifier
-                        .background(if (dark) Color(0xFF1D242D) else Color(0xFFF0F3F5))
+                        .background(if (dark) Color(0xFF232B35) else Color(0xFFF1F3F4))
                         .border(1.dp, cardBorder(dark, false), shape)
                 }
             )
@@ -157,7 +162,7 @@ fun GlassChip(
             .then(
                 if (selected) Modifier.background(color)
                 else Modifier
-                    .background(if (dark) Color(0xFF1D242D) else Color(0xFFF0F3F5))
+                    .background(if (dark) Color(0xFF232B35) else Color(0xFFF1F3F4))
                     .border(1.dp, cardBorder(dark, false), shape)
             )
             .clickable(onClick = onClick)
@@ -191,7 +196,7 @@ fun GlassField(
             focusedBorderColor = MaterialTheme.colorScheme.primary,
             unfocusedBorderColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.18f),
             focusedContainerColor = Color.Transparent,
-            unfocusedContainerColor = if (dark) Color(0xFF1B212A) else Color(0xFFF4F6F8)
+            unfocusedContainerColor = if (dark) Color(0xFF222A33) else Color(0xFFF3F5F6)
         ),
         modifier = modifier.fillMaxWidth()
     )
@@ -228,7 +233,7 @@ fun StatCard(
             Text(value, style = MaterialTheme.typography.headlineMedium, color = color)
             Spacer(Modifier.height(4.dp))
             Text(label, style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f),
+                color = AppColors.subText(dark),
                 textAlign = TextAlign.Center)
         }
     }

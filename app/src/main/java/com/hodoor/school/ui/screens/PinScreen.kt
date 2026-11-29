@@ -43,7 +43,7 @@ fun PinScreen(
         Text(
             if (error) "الرمز غير صحيح" else "أدخل الرمز للمتابعة",
             style = MaterialTheme.typography.bodyMedium,
-            color = if (error) AppColors.Danger else MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f)
+            color = if (error) AppColors.danger(dark) else AppColors.subText(dark)
         )
         Spacer(Modifier.height(18.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -87,7 +87,7 @@ fun PinScreen(
                         Text(
                             if (key == "دخول") "✓" else key,
                             style = MaterialTheme.typography.titleMedium,
-                            color = if (key == "دخول") AppColors.Success else MaterialTheme.colorScheme.onBackground
+                            color = if (key == "دخول") AppColors.success(dark) else MaterialTheme.colorScheme.onBackground
                         )
                     }
                 }

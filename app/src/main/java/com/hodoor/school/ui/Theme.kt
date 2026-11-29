@@ -14,22 +14,42 @@ import androidx.compose.ui.unit.sp
 import com.hodoor.school.R
 
 object AppColors {
-    // Muted petrol accent: calm and formal in both themes, no neon, no gold.
-    val PrimaryDark = Color(0xFF8FB9CE)
-    val PrimaryLight = Color(0xFF33647E)
+    // Desaturated slate accent: calm in both themes, never loud.
+    val PrimaryDark = Color(0xFF9BB8C6)
+    val PrimaryLight = Color(0xFF44667A)
     val Neutral = Color(0xFF98A2AB)
-    // Muted semantics: soft enough for dark glass, legible in light.
-    val Success = Color(0xFF7DBB95)
-    val Danger = Color(0xFFD98B8B)
-    val Warning = Color(0xFFD4A964)
-    // Neutral graphite backgrounds with a faint cool cast.
-    val DarkBg1 = Color(0xFF0B0E12)
+    // Muted semantics, chosen for >= 4.5:1 against their surfaces.
+    val Success = Color(0xFF8AB99C)
+    val SuccessLight = Color(0xFF3F7A5B)
+    val Danger = Color(0xFFC98F8F)
+    val DangerLight = Color(0xFF9E4F4F)
+    val Warning = Color(0xFFC7A878)
+    val WarningLight = Color(0xFF85662F)
+    // Soft graphite / soft off-white: no pure black, no pure white.
+    val DarkBg1 = Color(0xFF0E1216)
     val DarkBg2 = Color(0xFF151A20)
-    val LightBg1 = Color(0xFFF5F7F9)
-    val LightBg2 = Color(0xFFE7ECF0)
-    val DarkText = Color(0xFFEBEFF2)
-    val LightText = Color(0xFF1A222A)
-    val DarkSurface = Color(0xFF141A21)
+    val LightBg1 = Color(0xFFF4F5F6)
+    val LightBg2 = Color(0xFFE9ECEE)
+    val DarkText = Color(0xFFE5E9EB)
+    val LightText = Color(0xFF232A30)
+    val DarkSurface = Color(0xFF1B222B)
+    // Camera overlays are dark-toned in BOTH themes so they stay calm and
+    // readable over any image the camera sees.
+    val OverlayBg = Color(0xFF161B22)
+    val OverlayBorder = Color(0xFFEDF0F2).copy(alpha = 0.10f)
+    val OverlayText = Color(0xFFEDF0F2)
+    val OverlaySub = Color(0xFFEDF0F2).copy(alpha = 0.62f)
+
+    // Theme-aware semantics for text on regular surfaces (camera overlays use the
+    // dark variants directly, since those surfaces are always dark).
+    fun success(dark: Boolean) = if (dark) Success else SuccessLight
+    fun warning(dark: Boolean) = if (dark) Warning else WarningLight
+    fun danger(dark: Boolean) = if (dark) Danger else DangerLight
+
+    // Secondary text tones as SOLID colors (alpha-composited text fails WCAG AA on
+    // light surfaces). Both pairs pass 4.5:1 on their theme's card surface.
+    fun subText(dark: Boolean) = if (dark) Color(0xFFA0A5AA) else Color(0xFF686E72)
+    fun faintText(dark: Boolean) = if (dark) Color(0xFF8A8F95) else Color(0xFF6D7276)
 }
 
 val Plex = FontFamily(
@@ -53,7 +73,7 @@ private fun plexTypography() = Typography(
 fun HodoorTheme(dark: Boolean, content: @Composable () -> Unit) {
     val scheme = if (dark) darkColorScheme(
         primary = AppColors.PrimaryDark,
-        onPrimary = Color(0xFF0E1A21),
+        onPrimary = Color(0xFF122028),
         secondary = AppColors.Neutral,
         background = AppColors.DarkBg1,
         onBackground = AppColors.DarkText,
@@ -62,13 +82,13 @@ fun HodoorTheme(dark: Boolean, content: @Composable () -> Unit) {
         error = AppColors.Danger
     ) else lightColorScheme(
         primary = AppColors.PrimaryLight,
-        onPrimary = Color.White,
+        onPrimary = Color(0xFFFCFDFD),
         secondary = Color(0xFF66727C),
         background = AppColors.LightBg1,
         onBackground = AppColors.LightText,
-        surface = Color.White,
+        surface = Color(0xFFFCFDFD),
         onSurface = AppColors.LightText,
-        error = Color(0xFFB45454)
+        error = AppColors.DangerLight
     )
     MaterialTheme(colorScheme = scheme, typography = plexTypography(), content = content)
 }

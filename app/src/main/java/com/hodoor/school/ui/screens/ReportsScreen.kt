@@ -92,16 +92,16 @@ fun ReportsScreen(
         Spacer(Modifier.height(10.dp))
         if (s != null) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatCard(haze, dark, "${s.presentStudents}", "طلاب حاضر", AppColors.Success, Modifier.weight(1f))
-                StatCard(haze, dark, "${s.lateStudents}", "متأخر", AppColors.Warning, Modifier.weight(1f))
-                StatCard(haze, dark, "${s.absentStudents}", "غائب", AppColors.Danger, Modifier.weight(1f))
+                StatCard(haze, dark, "${s.presentStudents}", "طلاب حاضر", AppColors.success(dark), Modifier.weight(1f))
+                StatCard(haze, dark, "${s.lateStudents}", "متأخر", AppColors.warning(dark), Modifier.weight(1f))
+                StatCard(haze, dark, "${s.absentStudents}", "غائب", AppColors.danger(dark), Modifier.weight(1f))
                 StatCard(haze, dark, "${s.leaveStudents}", "مجاز", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             }
             Spacer(Modifier.height(8.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                StatCard(haze, dark, "${s.presentStaff}", "موظفون حاضر", AppColors.Success, Modifier.weight(1f))
-                StatCard(haze, dark, "${s.lateStaff}", "متأخر", AppColors.Warning, Modifier.weight(1f))
-                StatCard(haze, dark, "${s.absentStaff}", "غائب", AppColors.Danger, Modifier.weight(1f))
+                StatCard(haze, dark, "${s.presentStaff}", "موظفون حاضر", AppColors.success(dark), Modifier.weight(1f))
+                StatCard(haze, dark, "${s.lateStaff}", "متأخر", AppColors.warning(dark), Modifier.weight(1f))
+                StatCard(haze, dark, "${s.absentStaff}", "غائب", AppColors.danger(dark), Modifier.weight(1f))
                 StatCard(haze, dark, "${s.leaveStaff}", "مجاز", MaterialTheme.colorScheme.primary, Modifier.weight(1f))
             }
         }
@@ -135,7 +135,7 @@ fun ReportsScreen(
         GlassCard(haze, dark, Modifier.fillMaxWidth()) {
             Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (monthRows.isEmpty()) {
-                    Text("لا توجد بيانات بعد", color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                    Text("لا توجد بيانات بعد", color = AppColors.subText(dark))
                 }
                 monthRows.forEach { (p, attended, absent) ->
                     Row(Modifier.fillMaxWidth()) {
@@ -144,12 +144,12 @@ fun ReportsScreen(
                             Text(
                                 if (p.type == TYPE_STUDENT) "طالب" else p.roleTitle.ifBlank { "موظف" },
                                 style = MaterialTheme.typography.labelMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.55f)
+                                color = AppColors.subText(dark)
                             )
                         }
-                        Text("حضور $attended", style = MaterialTheme.typography.labelMedium, color = AppColors.Success)
+                        Text("حضور $attended", style = MaterialTheme.typography.labelMedium, color = AppColors.success(dark))
                         Spacer(Modifier.width(10.dp))
-                        Text("غياب $absent", style = MaterialTheme.typography.labelMedium, color = AppColors.Danger)
+                        Text("غياب $absent", style = MaterialTheme.typography.labelMedium, color = AppColors.danger(dark))
                     }
                     Divider(color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.08f))
                 }

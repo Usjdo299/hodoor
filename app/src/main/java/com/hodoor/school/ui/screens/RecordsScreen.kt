@@ -73,7 +73,7 @@ fun RecordsScreen(
                 }
                 Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
                     Text("${Dates.weekdayAr(date)}  $date", style = MaterialTheme.typography.titleMedium)
-                    if (!isWorkday) Text("يوم عطلة", style = MaterialTheme.typography.labelMedium, color = AppColors.Warning)
+                    if (!isWorkday) Text("يوم عطلة", style = MaterialTheme.typography.labelMedium, color = AppColors.warning(dark))
                 }
                 IconButton(onClick = { date = Dates.addDays(date, -1) }) {
                     Icon(AppIcons.ChevronRight, contentDescription = null, tint = MaterialTheme.colorScheme.onBackground,
@@ -119,10 +119,10 @@ fun RecordsScreen(
                                 Column(Modifier.weight(1f)) {
                                     Text(p.name, style = MaterialTheme.typography.titleMedium)
                                     Text(Dates.timeOf(a.timeMillis), style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                        color = AppColors.subText(dark))
                                 }
                                 StatusPill(if (a.status == "late") "متأخر" else "حاضر",
-                                    if (a.status == "late") AppColors.Warning else AppColors.Success)
+                                    if (a.status == "late") AppColors.warning(dark) else AppColors.success(dark))
                             }
                         }
                     }
@@ -144,10 +144,10 @@ fun RecordsScreen(
                                         listOf(p.grade, p.section).filter { it.isNotBlank() }.joinToString(" - ")
                                     else p.roleTitle
                                     if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodyMedium,
-                                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                        color = AppColors.subText(dark))
                                 }
                                 StatusPill(if (onLeave) "مجاز" else "غائب",
-                                    if (onLeave) MaterialTheme.colorScheme.primary else AppColors.Danger)
+                                    if (onLeave) MaterialTheme.colorScheme.primary else AppColors.danger(dark))
                             }
                         }
                     }
@@ -190,12 +190,12 @@ private fun LeavesTab(
                         Column(Modifier.weight(1f)) {
                             Text(p?.name ?: "محذوف", style = MaterialTheme.typography.titleMedium)
                             Text("من ${l.fromDate} إلى ${l.toDate}", style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                color = AppColors.subText(dark))
                             if (l.reason.isNotBlank()) Text(l.reason, style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                                color = AppColors.subText(dark))
                         }
                         IconButton(onClick = { onDelete(l) }) {
-                            Icon(AppIcons.Trash, contentDescription = null, tint = AppColors.Danger, modifier = Modifier.size(18.dp))
+                            Icon(AppIcons.Trash, contentDescription = null, tint = AppColors.danger(dark), modifier = Modifier.size(18.dp))
                         }
                     }
                 }
@@ -300,7 +300,7 @@ fun EmptyNote(haze: HazeState, dark: Boolean, text: String) {
     GlassCard(haze, dark, Modifier.fillMaxWidth()) {
         Box(Modifier.fillMaxWidth().padding(26.dp), contentAlignment = Alignment.Center) {
             Text(text, style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f))
+                color = AppColors.subText(dark))
         }
     }
 }
