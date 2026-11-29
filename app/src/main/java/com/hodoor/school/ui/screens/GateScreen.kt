@@ -115,6 +115,8 @@ fun GateScreen(
                 val face = faces.maxByOrNull { it.box.width() }
                 facePresent = face != null
                 if (face == null || now - lastAttempt < 700) { bmp.recycle(); return@CameraPreview }
+                // too small / too far: not a usable sample, ignore the frame entirely
+                if (face.box.width() < bmp.width * 0.15f) { bmp.recycle(); return@CameraPreview }
                 lastAttempt = now
                 busy = true
                 scope.launch(Dispatchers.Default) {
@@ -128,21 +130,31 @@ fun GateScreen(
                         val emb = engine.embed(crop)
                         crop.recycle()
                         val dao = app.db.dao()
-                        val thr = settings?.threshold ?: 0.78f
+                        val thr = settings?.threshold ?: 0.72f
                         val (top, second) = engine.topTwo(emb, enrolled)
 
-                        // two enrolled people too close: never guess, ask for a tap
-                        if (top != null && second != null && top.personId != second.personId &&
+                        // very strong match: accept in a single frame (no need to wait for voting)
+                        if (top != null && top.similarity >= thr + 0.08f &&
+                            (second == null || top.similarity - second.similarity >= 0.06f)
+                        ) {
+                            val person = dao.personById(top.personId)
+                            if (person != null) {
+                                unknownStrikes = 0
+                                votes.clear()
+                                recordAttendance(person, top.similarity)
+                            }
+                        } else if (top != null && second != null && top.personId != second.personId &&
                             top.similarity >= thr && second.similarity >= thr - 0.05f &&
                             top.similarity - second.similarity < 0.06f
                         ) {
+                            // two enrolled people too close: never guess, ask for a tap
                             val p1 = dao.personById(top.personId)
                             val p2 = dao.personById(second.personId)
                             if (p1 != null && p2 != null && confirmCandidates == null) {
                                 confirmCandidates = listOf(p1, p2)
                             }
                         } else {
-                            // multi-frame voting: same person in 3 of the last 5 frames wins
+                            // multi-frame voting: same person in 3 of the last 5 usable frames wins
                             votes.add(if (top != null && top.similarity >= thr) top.personId else null)
                             if (votes.size > 5) votes.removeAt(0)
                             val counts = votes.groupingBy { it }.eachCount()
@@ -151,7 +163,7 @@ fun GateScreen(
                                 unknownStrikes = 0
                                 val person = dao.personById(winner.key!!)
                                 if (person != null) recordAttendance(person, top?.similarity ?: 0f)
-                            } else if ((counts[null] ?: 0) >= 3) {
+                            } else if ((counts[null] ?: 0) >= 4) {
                                 votes.clear()
                                 unknownStrikes++
                                 if (unknownStrikes >= 2) {
@@ -302,6 +314,8 @@ fun GateScreen(
                             Text("غير مسجل", style = MaterialTheme.typography.titleMedium, color = AppColors.Danger)
                             Text("راجع إدارة المدرسة لتسجيل بصمتك", style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f))
+                            Text("إن كنت مسجلاً مسبقاً: اقترب من الكاميرا، أو أعد تسجيل بصمتك من صفحتك لتحديثها", style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.45f))
                         }
                     }
                 }

@@ -48,6 +48,12 @@ fun SettingsScreen(
     var msg by remember { mutableStateOf<String?>(null) }
     var updateInfo by remember { mutableStateOf<com.hodoor.school.update.UpdateInfo?>(null) }
     var checking by remember { mutableStateOf(false) }
+    var calibrating by remember { mutableStateOf(false) }
+
+    if (calibrating) {
+        CalibrateOverlay(haze, dark, engine, settingsRepo) { calibrating = false }
+        return
+    }
 
     val importLauncher = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
@@ -158,6 +164,7 @@ fun SettingsScreen(
                     valueRange = 0.6f..0.9f,
                     colors = SliderDefaults.colors(thumbColor = MaterialTheme.colorScheme.primary, activeTrackColor = MaterialTheme.colorScheme.primary)
                 )
+                GlassButton("معايرة التعرف (قياس مباشر)", { calibrating = true }, haze = haze, dark = dark, icon = AppIcons.ScanFace)
             }
         }
 
