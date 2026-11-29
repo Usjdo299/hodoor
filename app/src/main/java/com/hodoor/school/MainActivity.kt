@@ -265,20 +265,20 @@ fun MainNav(
                     .padding(horizontal = 8.dp, vertical = 8.dp),
                 horizontalArrangement = Arrangement.SpaceEvenly
             ) {
-                BottomNavItem(AppIcons.ScanFace, "البوابة", currentTop == "gate", onCamera) {
+                BottomNavItem(AppIcons.ScanFace, "البوابة", currentTop == "gate", onCamera, dark) {
                     nav.navigate("gate") { popUpTo("gate") { inclusive = true } }
                 }
-                BottomNavItem(AppIcons.Users, "الأشخاص", currentTop == "people", onCamera) { goAdmin("people") }
-                BottomNavItem(AppIcons.ClipboardList, "السجل", currentTop == "records", onCamera) { goAdmin("records") }
-                BottomNavItem(AppIcons.ChartColumn, "التقارير", currentTop == "reports", onCamera) { goAdmin("reports") }
-                BottomNavItem(AppIcons.Settings, "الإعدادات", currentTop == "settings", onCamera) { goAdmin("settings") }
+                BottomNavItem(AppIcons.Users, "الأشخاص", currentTop == "people", onCamera, dark) { goAdmin("people") }
+                BottomNavItem(AppIcons.ClipboardList, "السجل", currentTop == "records", onCamera, dark) { goAdmin("records") }
+                BottomNavItem(AppIcons.ChartColumn, "التقارير", currentTop == "reports", onCamera, dark) { goAdmin("reports") }
+                BottomNavItem(AppIcons.Settings, "الإعدادات", currentTop == "settings", onCamera, dark) { goAdmin("settings") }
             }
         }
     }
 }
 
 @Composable
-fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onCamera: Boolean, onClick: () -> Unit) {
+fun BottomNavItem(icon: ImageVector, label: String, selected: Boolean, onCamera: Boolean, dark: Boolean, onClick: () -> Unit) {
     val accent = if (onCamera) AppColors.PrimaryDark else MaterialTheme.colorScheme.primary
     val idle = if (onCamera) AppColors.OverlaySub else AppColors.subText(dark)
     val tint by animateColorAsState(if (selected) accent else idle, animationSpec = tween(200), label = "navTint")
